@@ -91,21 +91,19 @@ jobs:
   test-pdf:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      PDF_RENDERER_SECRET: ci-only-renderer-secret-32-characters
     steps:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/setup
       - run: pnpm --filter gigawiki-pdf test
       - name: Build sandboxed renderer
-        run: docker build -f apps/pdf/Dockerfile -t gigawiki-pdf-test .
-      - name: PDF runtime smoke
+        run: docker compose -f docker-compose.yml --profile pdf build pdf
+      - name: PDF runtime smoke through the host gateway
         run: |
-          docker run -d --rm --init --cap-add=SYS_ADMIN --name pdf-smoke -e PDF_RENDERER_SECRET=ci-only-renderer-secret-32-characters gigawiki-pdf-test
-          trap 'docker stop pdf-smoke' EXIT
-          for attempt in $(seq 1 30); do
-            if docker exec pdf-smoke node -e "fetch('http://localhost:3002/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"; then break; fi
-            sleep 1
-          done
-          docker exec pdf-smoke node --input-type=module -e "const r=await fetch('http://localhost:3002/render',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer ci-only-renderer-secret-32-characters'},body:JSON.stringify({html:'<h1>PDF à è</h1><p>Smoke test</p>'})}); if(!r.ok)throw Error('Render failed'); const b=Buffer.from(await r.arrayBuffer()); if(b.subarray(0,5).toString()!=='%PDF-')throw Error('Invalid PDF'); console.log('PDF runtime passed')"
+          trap 'docker compose -f docker-compose.yml --profile pdf stop pdf-gateway pdf' EXIT
+          docker compose -f docker-compose.yml --profile pdf up -d --no-build pdf-gateway
+          node .github/scripts/pdf-smoke.mjs
 
   build:
     needs: [quality, test-api, test-web, test-pdf]

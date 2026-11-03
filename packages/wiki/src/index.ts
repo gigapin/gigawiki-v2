@@ -76,6 +76,8 @@ export function prepareWikiContent(content: string, strictHTML = false) {
       'pre',
       'code',
       'table',
+      'colgroup',
+      'col',
       'thead',
       'tbody',
       'tr',
@@ -103,9 +105,15 @@ export function prepareWikiContent(content: string, strictHTML = false) {
         const property = declaration.split(':')[0].trim().toLowerCase()
         if (
           property &&
-          !['color', 'background-color', 'text-align', 'width', 'height', 'max-width'].includes(
-            property,
-          )
+          ![
+            'color',
+            'background-color',
+            'text-align',
+            'width',
+            'height',
+            'max-width',
+            'min-width',
+          ].includes(property)
         )
           throw new Error('Unsupported HTML style: ' + property)
       }

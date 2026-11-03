@@ -329,6 +329,22 @@ it.each([
   },
 )
 
+it('reopens a saved table without blocking editing or losing cells and column widths', async () => {
+  const { editor } = await mount(
+    '<table><tbody><tr><th colwidth="160"><p>Key</p></th><th colwidth="240"><p>Value</p></th></tr><tr><td><p>QA</p></td><td><p>42</p></td></tr></tbody></table>',
+  )
+  const saved = editor.getHTML()
+  const document = editor.getJSON()
+  cleanup()
+  const reopened = await mount(saved)
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(reopened.onStatusChange).toHaveBeenLastCalledWith({ uploading: false, invalid: false })
+  expect(reopened.editor.getJSON()).toEqual(document)
+  act(() => reopened.editor.chain().focus().insertContent('Edited ').run())
+  expect(reopened.onChange).toHaveBeenCalled()
+  expect(reopened.editor.getText()).toContain('42')
+})
+
 it.each([
   ['Heading 1', 'h1'],
   ['Heading 4', 'h4'],

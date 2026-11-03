@@ -14,19 +14,21 @@
 
 ## Stato attuale
 
-**Aggiornato al:** 2026-10-16
+**Aggiornato al:** 2026-11-03
 
 | | |
 |---|---|
-| Branch di lavoro | `dev` (il default remoto è `main`) |
+| Branch di lavoro | `dev` come riferimento storico; nessuna verifica Git in questa sessione |
 | Remote | `git@github.com:gigapin/gigawiki-v2.git` |
 | Task completati | 40 / 40 obiettivi principali implementati con scostamenti concordati; F01–F14 chiusi nel codice. Confronto statico V1 completato e incrementi R01–R15 implementati secondo le scelte approvate; import M01–M03 escluso; parità totale non certificata |
-| Fase corrente | **Implementazione incrementi V1/V2** — incrementi selezionati implementati, controlli locali, Docker e CI superati sul commit `30c09c5`; migrazione dati esclusa. Ottava migrazione Prisma da applicare all’app dopo backup; collaudi browser/email ancora aperti |
-| Backend | Audit F01–F14 implementato: accesso gerarchico, attività atomiche, revisioni/concorrenza, validazione shared, statistiche, logo/storage locale e refresh. 350 test ordinari e 30 test PostgreSQL temporaneo superati; incrementi descritti nella guida funzionale |
+| Fase corrente | **Collaudo operativo** — otto migrazioni già presenti e verificate nell’app, Prisma rigenerato, renderer PDF configurato e app locale avviata. Corretti gateway PDF, riapertura tabelle, layout mobile e benvenuto email. Modifiche lasciate nel workspace; conferme manuali residue e CI del candidato finale aperte |
+| Backend | Audit F01–F14 e incrementi R01–R15 implementati. 354 test ordinari, 3 renderer e 30 PostgreSQL temporaneo superati; benvenuto accodato dopo verifica email con protezione dai duplicati. Vedere il rapporto del 3 novembre |
 | Frontend | Login, Register, Verify email, ForgotPassword, ResetPassword, AcceptInvite, Dashboard, Subjects, Project detail, scelta destinazione nuova pagina, reader ed editor Tiptap. Bozza/pubblicazione, breadcrumb, tema light/dark, upload e resize immagini, link, syntax highlighting, autosave, drawer revisioni, menzioni e menu contestuale implementati. Tag/preferiti/commenti su Page/Project/Section, sidebar con Section, ricerca per Project, spostamento Project, toolbar completa e logo implementati; Settings complete (Profile, Password, Appearance, Users, Invites, App Settings) |
-| CI/CD | quality, test-api, test-web, test-pdf e build tutti verdi su `30c09c5`, run 38882985629 |
+| CI/CD | Ultimo esito storico registrato: cinque job verdi su `30c09c5`, run 38882985629. Smoke PDF esteso al gateway host; workflow validato localmente. Nessuna CI remota verificata in questa sessione; operazioni Git esclusivamente dell’utente |
 
-**Base applicativa verificata:** `f6be5ca` (`feat: permissions set`), su `dev`, coincidente con il branch remoto controllato il 16 ottobre. Include gli interventi F01–F14 e le modifiche della chiusura del 14 ottobre, precedentemente descritte come locali. Le verifiche del database dell'app e l'attivazione della policy del 14 ottobre restano storiche: non sono state ripetute né modificate in questo ciclo.
+**Verifica del 3 novembre:** [V2_VALIDATION_2026-11-03.md](V2_VALIDATION_2026-11-03.md). Il database dell’app aveva già tutte le otto migrazioni: verificati stato Prisma e checksum, senza applicare nuove migrazioni. Backup privato in `.tools/backups/20261103-121953/`, ripristinato su PostgreSQL temporaneo e confrontato su tutte le 16 tabelle. Segreto PDF configurato nel solo `.env` locale; renderer isolato e gateway loopback avviati. Chromium reale con account sintetici ha verificato i flussi descritti nel rapporto; E01–E05 sono stati provati con SMTP reale verso Mailpit locale, senza inviare messaggi a caselle esterne. Restano i sottocasi manuali indicati nel rapporto e la consegna alla casella dell’utente.
+
+**Riferimento storico della base (16 ottobre):** `f6be5ca` (`feat: permissions set`), su `dev`, coincidente con il branch remoto controllato il 16 ottobre. Include gli interventi F01–F14 e le modifiche della chiusura del 14 ottobre, precedentemente descritte come locali. Le verifiche del database dell'app e l'attivazione della policy del 14 ottobre restano storiche: non sono state ripetute né modificate in questo ciclo.
 
 **Verifiche storiche della base (16 ottobre):** `./bin/pnpm turbo typecheck lint test build` superato: 11 task, 6 da cache, 343 test API ordinari e 218 frontend (29 file). Sette migrazioni applicate da zero su PostgreSQL 16 temporaneo dedicato `gigawiki_test`; 20 test DB superati (8 API, 3 Settings, 9 parità/concorrenza), nessuna scrittura sul database dell'app. CI base `f6be5ca` verde nei quattro job: [run 38570737573](https://github.com/gigapin/gigawiki-v2/actions/runs/38570737573). Nessun collaudo browser o invio email in questo ciclo; [guida manuale](V2_MANUAL_TESTS.md) pronta. Docker/storage/MinIO/SMTP restano verifiche del 14 ottobre, non ripetute perché l'implementazione non cambia. La V2 resta aperta fino agli esiti manuali e alla CI del candidato finale.
 
@@ -58,7 +60,7 @@ Legenda: ✅ fatto · 🟡 parziale · ⬜ non iniziato
 |---|---|---|---|
 | 5 | Bootstrap Fastify | ✅ | Validazione centrale e errori uniformi; successi diretti mantenuti come concordato. |
 | 6 | Plugin Fastify | ✅ | Refresh 10/min, configurazione durata refresh e sessioni development preservate. |
-| 7 | Schema Prisma + migrazione iniziale | ✅ | Sette migrazioni verificate da zero e già applicate al database dell’app (controllo 14 ottobre). |
+| 7 | Schema Prisma + migrazione iniziale | ✅ | Otto migrazioni già applicate nell’app, stato e checksum verificati il 3 novembre; nessuna nuova applicazione durante il controllo. |
 | 8 | Migrazione full-text search Postgres | ✅ | `add_search_vector` + `restore_search_vector` |
 | 9 | Singleton `lib/` | ✅ | Client e helper slugify, storage locale/S3, accesso gerarchico e salvataggi/attività atomici. |
 | 10 | Modulo Auth | ✅ | login, logout, refresh, register, forgot/reset password, verify email, accept invite, me |
@@ -97,10 +99,10 @@ Legenda: ✅ fatto · 🟡 parziale · ⬜ non iniziato
 
 | # | Task | Stato | Note |
 |---|---|---|---|
-| 36 | Test backend | ✅ | 343 test ordinari e 20 PostgreSQL superati (8 integrazioni + 3 Settings + 9 policy/concorrenza). Nuovi test con commit su DB temporaneo gigawiki_test; suite precedenti con rollback. |
-| 37 | Test componenti frontend | ✅ | 218 test Vitest Node/jsdom su 29 file; vero Tiptap, toolbar, conflitti/bozze, logo, ricerca e metadati contenitori. Prove browser affidate all’utente. |
+| 36 | Test backend | ✅ | 354 test ordinari e 30 PostgreSQL superati (8 API + 3 Settings + 9 parità + 10 incrementi); solo DB temporaneo gigawiki_test, con gli isolamenti documentati. |
+| 37 | Test componenti frontend | ✅ | 226 test Vitest su 30 file; regressione su riapertura tabelle inclusa. Chromium reale eseguito il 3 novembre; sottocasi manuali residui nel rapporto. |
 | 38 | Dockerfile per l'API | ✅ | Build shared e packaging pnpm deploy/Prisma; immagine compilata e smoke runtime shared/Prisma/storage locale superato. |
-| 39 | GitHub Actions CI | ✅ | quality, test-api, test-web e build; shared compilato, migrazioni e 20 integrazioni su PostgreSQL temporaneo. CI f6be5ca verde; ogni nuovo candidato richiede CI sul proprio SHA. |
+| 39 | GitHub Actions CI | ✅ | quality, test-api, test-web, test-pdf e build; 30 integrazioni PostgreSQL e smoke PDF sul gateway host. Ultima CI remota registrata su 30c09c5; ogni nuovo candidato richiede CI sul proprio SHA a cura dell’utente. |
 | 40 | Init repo GitHub | ✅ | CONTRIBUTING e README aggiornati; main/dev mantenuti. Main protetto: PR, quattro check CI, branch aggiornato, conversazioni risolte, niente bypass Admin/force push/eliminazione. Zero review esterne confermate dall’utente, unico collaboratore. Repo pubblico conservato. Vedere REPOSITORY.md |
 
 ---
@@ -109,7 +111,7 @@ Legenda: ✅ fatto · 🟡 parziale · ⬜ non iniziato
 
 Punti in cui il codice si discosta da `GIGAWIKI_V2_TASKS.md`. Vanno **letti prima** di «completare» il task corrispondente, altrimenti si rischia di riscrivere scelte già prese di proposito.
 
-1. **Test backend (task 36).** 343 prove ordinarie e 20 integrazioni PostgreSQL superate. Le 8 integrazioni precedenti e le 3 Settings mantengono il rollback concordato; i 9 nuovi casi verificano anche commit concorrenti e atomicità su un database temporaneo dedicato `gigawiki_test`. Sette migrazioni verificate da zero; nessuna nuova migrazione applicata al database dell’app. Redis/coda email e S3 rimangono simulati nei test pertinenti. Vedere [DATABASE_TESTS.md](DATABASE_TESTS.md) e [PARITY_IMPLEMENTATION.md](PARITY_IMPLEMENTATION.md).
+1. **Test backend (task 36).** 354 prove ordinarie e 30 integrazioni PostgreSQL superate. Le 8 integrazioni API e le 3 Settings mantengono il rollback concordato; i 9 casi di parità e i 10 degli incrementi usano commit e pulizia delle fixture su `gigawiki_test` temporaneo. Otto migrazioni verificate da zero sui test e già presenti nell’app; nessuna nuova migrazione applicata al database dell’app durante il controllo del 3 novembre. Redis/coda email e S3 rimangono simulati nei test pertinenti. Vedere [DATABASE_TESTS.md](DATABASE_TESTS.md) e [PARITY_IMPLEMENTATION.md](PARITY_IMPLEMENTATION.md).
 2. **Env consolidato (14 ottobre).** Configurazione unica in `apps/api/src/config/env.ts`; eliminato il re-export inutilizzato `lib/env.ts`, aggiornata la guida locale.
 3. **Login obbligatorio e policy concordata.** PUBLIC è leggibile dagli utenti autenticati; PRIVATE, restricted e bozze seguono i vincoli gerarchici documentati in [PARITY_IMPLEMENTATION.md](PARITY_IMPLEMENTATION.md). Il gate `ENFORCE_CONTENT_ACCESS=true` è attivo sull’app locale dopo audit e conferma del 14 ottobre; il filtro sugli antenati eliminati è sempre applicato.
 4. **Meilisearch rimosso (14 ottobre).** Ricerca PostgreSQL mantenuta; servizio e dichiarazione volume inutilizzati rimossi dal Compose senza eliminare i volumi dati esistenti.
@@ -125,11 +127,10 @@ Punti in cui il codice si discosta da `GIGAWIKI_V2_TASKS.md`. Vanno **letti prim
 
 Gli incrementi approvati R01–R15 sono implementati secondo [V1_FEATURE_IMPLEMENTATION.md](V1_FEATURE_IMPLEMENTATION.md), con revisioni conservate e migrazione dati V1 esclusa.
 
-1. Dopo backup e verifica destinazione, applicare l’ottava migrazione Prisma all’app, rigenerare il client e riavviare: non è stata applicata durante l’implementazione.
-2. Configurare il segreto renderer e avviare il profilo Docker `pdf` secondo la guida funzionale.
-3. Prove browser a cura dell’utente: seguire B01–B26 nella [guida manuale](V2_MANUAL_TESTS.md), registrare gli esiti e correggere/ricollaudare gli eventuali difetti.
-4. Il proprietario esegue gli invii E01–E05: consegna, invito/verifica/reset, reinvio e token scaduti/usati. Nessuna email inviata durante questo incremento.
-5. Pubblicare su `dev` e controllare CI sullo stesso SHA, incluso il nuovo `test-pdf`. Nessun merge in `main` o deployment.
+1. Completare i sottocasi browser ancora aperti nel [rapporto del 3 novembre](V2_VALIDATION_2026-11-03.md); la matrice B01–B26 resta la guida, senza equiparare le prove parziali al collaudo completo.
+2. Il proprietario verifica la consegna nella propria casella e la resa grafica dei messaggi. Invito/verifica/reset/reinvio/token sono stati verificati in ambiente isolato con Mailpit; non certificano la consegna esterna.
+3. Il proprietario gestisce le modifiche Git e controlla i cinque job CI sul candidato finale, incluso `test-pdf`. Nessun merge in `main` o deployment richiesto.
+4. Conservare il backup privato prima di eliminare `.tools/`. Per riavviare: `docker compose -f docker-compose.yml --profile pdf up -d --build`, poi `./bin/pnpm dev`. Migrazione e configurazione PDF locali sono già verificate; non occorrono reset o seed.
 
 **Comportamenti da preservare:** dettaglio Subject senza banner grande, icona/titolo a sinistra e azioni a destra; commenti richiusi inizialmente sotto “Comments” con freccia, bozze mantenute alla chiusura; Save draft mantiene l’editor aperto e usa la stessa pagina nei salvataggi successivi, Publish apre il reader. Guest senza cronologia, preferiti personali per account e temporizzazione login disattivata in development come richiesto.
 
@@ -161,6 +162,17 @@ Chi clona il repo su una macchina nuova deve ricreare `init.sh` (o avere Node su
 ---
 
 ## Log delle sessioni
+
+### 2026-11-03 — Attivazione locale, collaudi e correzioni
+
+- Verificate otto migrazioni già applicate e relativi checksum; Prisma rigenerato. Backup privato ripristinato su PostgreSQL temporaneo, con confronto identico delle 16 tabelle. Nessuna nuova migrazione applicata, nessun reset/seed o modifica ai contenuti dell’app.
+- Configurato il segreto PDF locale. Aggiunto gateway Nginx su loopback perché il renderer su rete Docker interna non pubblicava la porta verso l’API sul Mac; Chromium rimane soltanto sulla rete interna. CI aggiornata con smoke HTTP host, autenticazione, validazione e PDF reale.
+- Corretti il blocco alla riapertura delle tabelle serializzate da Tiptap e la conservazione delle colonne nel PDF; regressioni su editor reale e sanitizzazione. Corretti Dashboard/Topbar a 390 px, ricerca e logout da tastiera.
+- Collegato il benvenuto dopo conferma email: aggiornamento condizionale per evitare duplicati, link login completo, conferma mantenuta anche con coda indisponibile. Test per concorrenza/cambio email e coda fallita.
+- Superati 354 test API, 226 frontend, 3 renderer e 30 PostgreSQL; typecheck/lint/build verificati. Chromium reale, autosave a 30 secondi, conflitto 409, upload/PDF, gestione account e flussi email SMTP su Mailpit descritti nel [rapporto](V2_VALIDATION_2026-11-03.md). SMTP dell’app autenticato senza invii; MinIO verificato con un solo oggetto sintetico poi rimosso.
+- `.tools/` esclusa anche dal contesto Docker per tenere fuori backup, credenziali e fixture. Rimosso il download superfluo del frontend Dockerfile esterno, che andava in timeout; gli stadi applicativi sono conservati. Build API e smoke runtime con shared/Prisma, immagine persistente ed export Guest PDF superati. Rimossi i container e servizi di prova; app e renderer lasciati attivi.
+
+**Aperto:** sottocasi manuali del rapporto, consegna email esterna e CI del candidato che l’utente sceglierà. Nessun comando Git, commit, push, merge o deployment eseguito.
 
 ### 2026-10-16 — Implementazione incrementi V1/V2 senza import
 

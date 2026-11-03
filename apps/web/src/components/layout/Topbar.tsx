@@ -84,15 +84,17 @@ function AvatarDropdown({ onClose }: { onClose: () => void }) {
       ))}
       <InviteUsersLink onClick={onClose} />
       <div style={{ height: 1, background: 'var(--db-line)', margin: '5px 4px' }} />
-      <div
+      <button
+        type="button"
+        disabled={logout.isPending}
         onClick={handleLogout}
-        style={{ ...itemStyle, color: 'var(--db-rose-t)' }}
+        style={{ ...itemStyle, width: '100%', textAlign: 'left', color: 'var(--db-rose-t)' }}
         onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--db-bg-2)')}
         onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
       >
         <Icon name="log-out" size={14} />
         Sign out
-      </div>
+      </button>
     </div>
   )
 }
@@ -266,12 +268,8 @@ export function Topbar({ onMenuToggle }: TopbarProps) {
     <>
       <SearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
       <div
+        className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 px-3 py-3.5 sm:gap-4 sm:px-5"
         style={{
-          display: 'grid',
-          gridTemplateColumns: 'minmax(0, 1fr) auto minmax(0, 1fr)',
-          alignItems: 'center',
-          gap: 16,
-          padding: '14px 20px',
           borderBottom: '1px solid var(--db-line)',
           background: 'color-mix(in srgb, var(--db-bg) 80%, transparent)',
           backdropFilter: 'saturate(140%) blur(8px)',
@@ -296,6 +294,8 @@ export function Topbar({ onMenuToggle }: TopbarProps) {
         >
           {onMenuToggle && (
             <button
+              type="button"
+              aria-label="Toggle navigation"
               onClick={onMenuToggle}
               style={{
                 width: 28,
@@ -316,51 +316,55 @@ export function Topbar({ onMenuToggle }: TopbarProps) {
               <Icon name="menu" size={14} />
             </button>
           )}
-          <span
-            style={{
-              width: 22,
-              height: 22,
-              borderRadius: 6,
-              background: 'var(--db-surface)',
-              border: '1px solid var(--db-line)',
-              display: 'grid',
-              placeItems: 'center',
-              color: 'var(--db-ink-2)',
-              flexShrink: 0,
-            }}
-          >
-            <Icon name="home" size={12} stroke={1.8} />
-          </span>
-          {crumbs.map((title, i) => (
-            <span key={i} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <span style={{ color: 'var(--db-muted-2)', fontSize: 11 }}>
-                <Icon name="chev-right" size={11} />
-              </span>
-              <span
-                style={{
-                  color: i === crumbs.length - 1 ? 'var(--db-ink)' : 'var(--db-ink-2)',
-                  fontWeight: i === crumbs.length - 1 ? 500 : 400,
-                }}
-              >
-                {title}
-              </span>
+          <span className="hidden items-center gap-1.5 xl:flex">
+            <span
+              style={{
+                width: 22,
+                height: 22,
+                borderRadius: 6,
+                background: 'var(--db-surface)',
+                border: '1px solid var(--db-line)',
+                display: 'grid',
+                placeItems: 'center',
+                color: 'var(--db-ink-2)',
+                flexShrink: 0,
+              }}
+            >
+              <Icon name="home" size={12} stroke={1.8} />
             </span>
-          ))}
-          {crumbs.length === 0 && (
-            <>
-              <span style={{ color: 'var(--db-muted-2)', fontSize: 11 }}>
-                <Icon name="chev-right" size={11} />
+            {crumbs.map((title, i) => (
+              <span key={i} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <span style={{ color: 'var(--db-muted-2)', fontSize: 11 }}>
+                  <Icon name="chev-right" size={11} />
+                </span>
+                <span
+                  style={{
+                    color: i === crumbs.length - 1 ? 'var(--db-ink)' : 'var(--db-ink-2)',
+                    fontWeight: i === crumbs.length - 1 ? 500 : 400,
+                  }}
+                >
+                  {title}
+                </span>
               </span>
-              <span style={{ color: 'var(--db-ink)', fontWeight: 500 }}>Dashboard</span>
-            </>
-          )}
+            ))}
+            {crumbs.length === 0 && (
+              <>
+                <span style={{ color: 'var(--db-muted-2)', fontSize: 11 }}>
+                  <Icon name="chev-right" size={11} />
+                </span>
+                <span style={{ color: 'var(--db-ink)', fontWeight: 500 }}>Dashboard</span>
+              </>
+            )}
+          </span>
         </nav>
 
         {/* search */}
-        <div
+        <button
+          type="button"
+          aria-label="Search pages, projects, people"
+          className="w-full max-w-[520px] justify-self-center text-left"
           onClick={() => setSearchOpen(true)}
           style={{
-            width: 'clamp(280px, 42vw, 520px)',
             position: 'relative',
             display: 'flex',
             alignItems: 'center',
@@ -378,6 +382,7 @@ export function Topbar({ onMenuToggle }: TopbarProps) {
             <Icon name="search" size={14} stroke={1.8} />
           </span>
           <span
+            className="truncate"
             style={{
               flex: 1,
               fontFamily: 'var(--font-ui)',
@@ -389,6 +394,7 @@ export function Topbar({ onMenuToggle }: TopbarProps) {
             Search pages, projects, people…
           </span>
           <span
+            className="hidden sm:block"
             style={{
               fontFamily: 'var(--font-mono)',
               fontSize: 11,
@@ -402,7 +408,7 @@ export function Topbar({ onMenuToggle }: TopbarProps) {
           >
             ⌘K
           </span>
-        </div>
+        </button>
 
         {/* right actions */}
         <div
@@ -416,13 +422,13 @@ export function Topbar({ onMenuToggle }: TopbarProps) {
         >
           <ThemeToggle />
           <button
+            className="hidden xl:grid"
             style={{
               width: 32,
               height: 32,
               borderRadius: 8,
               background: 'var(--db-surface)',
               border: '1px solid var(--db-line)',
-              display: 'grid',
               placeItems: 'center',
               color: 'var(--db-ink-2)',
               cursor: 'pointer',
@@ -432,13 +438,13 @@ export function Topbar({ onMenuToggle }: TopbarProps) {
             <Icon name="bell" size={15} />
           </button>
           <button
+            className="hidden xl:grid"
             style={{
               width: 32,
               height: 32,
               borderRadius: 8,
               background: 'var(--db-surface)',
               border: '1px solid var(--db-line)',
-              display: 'grid',
               placeItems: 'center',
               color: 'var(--db-ink-2)',
               cursor: 'pointer',
@@ -451,6 +457,8 @@ export function Topbar({ onMenuToggle }: TopbarProps) {
           {/* create button */}
           <div style={{ position: 'relative' }}>
             <button
+              type="button"
+              aria-label="Create menu"
               onClick={() => {
                 setCreateOpen((o) => !o)
                 setAvatarOpen(false)
@@ -474,13 +482,13 @@ export function Topbar({ onMenuToggle }: TopbarProps) {
               }}
             >
               <Icon name="plus" size={14} stroke={2.2} />
-              Create
+              <span className="hidden sm:inline">Create</span>
               <span
+                className="hidden sm:inline-flex"
                 style={{
                   borderLeft: '1px solid color-mix(in oklch, var(--db-em-deep) 70%, transparent)',
                   paddingLeft: 8,
                   marginLeft: 2,
-                  display: 'inline-flex',
                   alignItems: 'center',
                 }}
               >

@@ -21,6 +21,8 @@ export function sanitizeContent(html: string) {
       'pre',
       'code',
       'table',
+      'colgroup',
+      'col',
       'thead',
       'tbody',
       'tr',
@@ -44,8 +46,8 @@ export function sanitizeContent(html: string) {
       '*': ['style'],
       a: ['href', 'title'],
       img: ['src', 'alt', 'title', 'width', 'height'],
-      th: ['colspan', 'rowspan'],
-      td: ['colspan', 'rowspan'],
+      th: ['colspan', 'rowspan', 'colwidth'],
+      td: ['colspan', 'rowspan', 'colwidth'],
       code: ['class'],
       span: ['data-type', 'data-id', 'data-label', 'class'],
     },
@@ -56,6 +58,8 @@ export function sanitizeContent(html: string) {
         'background-color': [/^#[0-9a-f]{3,8}$/i, /^rgba?\([\d\s,.%]+\)$/i, /^[a-z]+$/i],
         'text-align': [/^(left|right|center|justify)$/],
       },
+      table: { width: [/^\d+(?:\.\d+)?px$/], 'min-width': [/^\d+(?:\.\d+)?px$/] },
+      col: { width: [/^\d+(?:\.\d+)?px$/], 'min-width': [/^\d+(?:\.\d+)?px$/] },
     },
   })
 }

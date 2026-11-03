@@ -1,12 +1,13 @@
 # Collaudo manuale V2
 
 Guida operativa per la [checklist di chiusura](V2_RELEASE_CHECKLIST.md).
-I casi sotto sono **da eseguire dall'utente**: la presenza della guida non certifica il collaudo.
-Obiettivo: versione verificata su `dev`; import V1/password, PDF, redesign e deployment esclusi.
+I casi sotto definiscono il collaudo completo: la presenza della guida non certifica il collaudo.
+Il 3 novembre sono stati eseguiti collaudi Chromium e SMTP verso Mailpit con account sintetici isolati; copertura effettiva e sottocasi residui in [V2_VALIDATION_2026-11-03.md](V2_VALIDATION_2026-11-03.md). La conferma visiva e la consegna nella casella reale restano dell’utente.
+Obiettivo: versione verificata su `dev`, PDF incluso; import V1/password, redesign e deployment esclusi. Tutte le operazioni Git sono riservate all’utente.
 
 ## Preparazione e registrazione
 
-1. Annotare SHA (`git rev-parse HEAD`), data, browser/versione, URL e dimensioni dello schermo. Il candidato iniziale è `f6be5ca`; ripetere i casi interessati se cambia il codice.
+1. Annotare SHA fornito dall’utente, data, browser/versione, URL e dimensioni dello schermo. `f6be5ca` e `30c09c5` sono riferimenti storici, non certificano le modifiche locali del 3 novembre; ripetere i casi interessati se cambia il codice. L’assistente non esegue comandi Git.
 2. Confermare che l'API usi la policy attiva `ENFORCE_CONTENT_ACCESS=true`. Non cambiare proprietà o visibilità di contenuti esistenti. Se la policy non è attiva, fermare i casi di accesso e registrare il prerequisito mancante.
 3. Usare profili browser separati per Admin, Editor proprietario, altro Editor e Guest; due sessioni Editor separate per il conflitto. Non pubblicare credenziali, cookie, token o URL email completi negli esiti.
 4. Creare via UI una gerarchia di prova con prefisso univoco, per esempio `V2-QA-<data>-<sigla>`. Predisporre due Subject pubblici, Project/Section pubblici, pagina pubblicata e bozza dell'Editor proprietario. Creare anche antenati privati e pagina restricted. Annotare gli URL in un registro locale privato.
@@ -75,6 +76,8 @@ Duplicare una riga per ogni caso B01–B26 ed E01–E05, distinguendo i sottocas
 | --- | --- | --- | --- | --- | --- |
 | Da compilare | — | — | — | DA ESEGUIRE | Nessun collaudo manuale ancora registrato |
 
+Le prove automatiche del 3 novembre sono registrate separatamente nel rapporto operativo; questa riga resta riservata agli esiti manuali dell’utente.
+
 Correggere prima accessi impropri, perdita di contenuto e flussi bloccati; aggiungere test di regressione per i difetti funzionali e ripetere i casi coinvolti sul candidato finale. La V2 resta aperta finché un caso obbligatorio è fallito, bloccato o non eseguito.
 
-Al termine ripristinare impostazioni e preferenze iniziali e rimuovere solo account/contenuti di prova identificati nel registro; non eliminare file condivisi dallo storage. Annotare fixture soft-deleted rimaste, senza forzare cancellazioni SQL. Riportare esiti e difetti nella checklist e nel session log. La chiusura richiede anche i quattro job CI verdi sullo SHA finale di `dev`; nessun merge in `main` o deployment fa parte di questo ciclo.
+Al termine ripristinare impostazioni e preferenze iniziali e rimuovere solo account/contenuti di prova identificati nel registro; non eliminare file condivisi dallo storage. Annotare fixture soft-deleted rimaste, senza forzare cancellazioni SQL. Riportare esiti e difetti nella checklist e nel session log. La chiusura richiede anche i cinque job CI (`quality`, `test-api`, `test-web`, `test-pdf`, `build`) verdi sullo SHA finale di `dev`; nessun merge in `main` o deployment fa parte di questo ciclo.

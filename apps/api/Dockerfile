@@ -1,4 +1,4 @@
-# syntax=docker/dockerfile:1
+# Use Docker's bundled frontend; these stages do not need an external syntax image.
 
 # ── Stage 1: build ────────────────────────────────────────────────
 FROM node:22-alpine AS builder

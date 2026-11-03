@@ -14,7 +14,7 @@ temporaneo, mai a quello dell'app. L'ambiente esplicito prevale sul `.env`.
 ./bin/pnpm --filter gigawiki-v2-api test:features:db
 ```
 
-Il comando standard `test` salta tutte e tre le suite PostgreSQL; la CI le esegue
+Il comando standard `test` salta tutte e quattro le suite PostgreSQL; la CI le esegue
 dopo le migrazioni su un servizio temporaneo separato dall'app.
 
 | Suite | Casi | Isolamento e copertura |
@@ -22,6 +22,7 @@ dopo le migrazioni su un servizio temporaneo separato dall'app.
 | `test:integration:db` | 8 | Rollback; Argon2, login/refresh/revoca, registrazione, pagine, revisioni, ricerca e soft delete. |
 | `test:settings:db` | 3 | Rollback; gestione account e permessi Settings. |
 | `test:parity:db` | 9 | Commit reali e pulizia delle proprie fixture; accesso gerarchico, concorrenza, attività e atomicità. Richiede `gigawiki_test`. |
+| `test:features:db` | 10 | Flussi HTTP degli incrementi V1/V2; commit e pulizia delle fixture su `gigawiki_test` temporaneo. |
 
 Le prime due suite usano savepoint nella transazione esterna e verificano l'assenza
 delle fixture dopo il rollback. La suite di parità può lasciare fixture se il
@@ -40,3 +41,5 @@ suite con rollback. Vedere [CI.md](CI.md) e la
 [checklist dei collaudi reali](V2_RELEASE_CHECKLIST.md).
 
 Incremento funzionale del 16 ottobre: ottava migrazione verificata sul database temporaneo e nuova suite `test:features:db` con 10 casi (PDF autorizzato coperto separatamente, tag Subject, cataloghi, restore, commenti, navigazione, descrizioni, cancellazione account e password iniziale). Le suite PostgreSQL sono ora quattro, per 30 casi complessivi. Nessuna migrazione applicata al database dell’app.
+
+Verifica del 3 novembre 2026: otto migrazioni applicate da zero su PostgreSQL 16 temporaneo e tutte le quattro suite superate (30 casi). Il database dell’app è stato controllato separatamente in lettura: aveva già otto migrazioni con checksum corretti. Backup ripristinato su database temporaneo e confrontato su 16 tabelle; nessuna nuova migrazione applicata all’app. Dettagli nel [rapporto operativo](V2_VALIDATION_2026-11-03.md).

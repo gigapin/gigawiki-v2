@@ -359,10 +359,28 @@ export async function verifyEmail(fastify: FastifyInstance) {
         return reply
           .status(400)
           .send({ error: 'This verification link is for a previous email address.' })
-      await prisma.user.update({
-        where: { id: verification.id, email: verification.email },
+      const confirmed = await prisma.user.updateMany({
+        where: { id: verification.id, email: verification.email, emailConfirmed: false },
         data: { emailConfirmed: true, emailVerifiedAt: new Date() },
       })
+      if (confirmed.count === 0) {
+        const latest = await prisma.user.findUnique({ where: { id: verification.id } })
+        if (!latest || latest.email !== verification.email)
+          return reply
+            .status(400)
+            .send({ error: 'This verification link is for a previous email address.' })
+      } else {
+        try {
+          await emailQueue.add('welcome', {
+            to: current.email,
+            template: 'welcome',
+            data: { name: current.name, loginUrl: new URL('/login', env.FRONTEND_URL).toString() },
+          })
+        } catch (error) {
+          // Verification is complete even if the optional welcome message cannot be queued.
+          request.log.error({ err: error }, 'Could not queue welcome email')
+        }
+      }
 
       return reply.status(200).send({ message: 'Email verified.' })
     },

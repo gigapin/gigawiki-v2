@@ -1,10 +1,27 @@
 # Chiusura operativa V2
 
-Aggiornamento: 16 ottobre 2026. F01–F14 e incrementi V1 approvati implementati, PDF incluso. Import dati/password V1 e revisione grafica generale esclusi.
+Aggiornamento: 3 novembre 2026. F01–F14 e incrementi V1 approvati implementati, PDF incluso. Import dati/password V1 e revisione grafica generale esclusi.
 
 **Confronto V1 del 16 ottobre:** il codice originale è ora disponibile e il confronto statico è completato in [V1_V2_FEATURE_COMPARISON.md](V1_V2_FEATURE_COMPARISON.md), inclusi PDF e backlog delle differenze. Il confronto fotografa lo stato prima dell’implementazione; gli incrementi ora applicati sono descritti nella guida funzionale e non sostituiscono i collaudi browser/email sotto.
 
-**Stato: chiusura ancora aperta.** Collaudo manuale browser e consegna email non ancora eseguiti in questo ciclo. Seguire [V2_MANUAL_TESTS.md](V2_MANUAL_TESTS.md) e registrare ogni caso, inclusi i sottocasi bloccati. Traguardo concordato: versione verificata su `dev`, senza merge in `main` o deployment.
+**Stato: chiusura ancora aperta.** Ambiente locale attivato e collaudi Chromium/SMTP locale eseguiti il 3 novembre; dettagli e sottocasi manuali residui nel [rapporto operativo](V2_VALIDATION_2026-11-03.md). La consegna alla casella reale e la CI del candidato finale restano aperte. Traguardo concordato: versione verificata su `dev`, senza merge in `main` o deployment. Git esclusivamente dell’utente.
+
+## Verifiche del 3 novembre 2026
+
+- [x] Otto migrazioni già presenti nell’app, checksum e stato Prisma corretti. Client rigenerato; nessuna nuova migrazione applicata.
+- [x] Backup privato in `.tools/backups/20261103-121953/`, ripristinato e confrontato su tutte le 16 tabelle.
+- [x] Segreto PDF locale configurato; renderer isolato e gateway loopback attivi, PDF reale generato dall’API e da Chromium Guest.
+- [x] 354 test API, 226 frontend, 3 renderer e 30 PostgreSQL superati; typecheck/lint/build verificati. Workflow validato con actionlint.
+- [x] Corretti gateway PDF, riapertura tabelle Tiptap, layout mobile e benvenuto email, con regressioni pertinenti.
+- [x] Collaudi Chromium su quattro ruoli e viewport 1440/390 px, inclusi autosave reale, conflitto, immagini, logo, cestino, account temporanei e gestione utenti. Vedere il rapporto per l’estensione effettiva dei casi B01–B26.
+- [x] E01–E05 provati verso Mailpit locale: SMTP/worker/template/link e flussi browser/API reali, senza destinatari esterni. Token reset/verifica scaduti soltanto in Redis temporaneo.
+- [x] SMTP configurato dell’app: connessione/autenticazione riuscite senza invii. MinIO: scrittura/lettura di un nuovo oggetto sintetico, poi rimosso.
+- [x] Build API Docker e smoke runtime con shared/Prisma, login Guest, immagine persistente e PDF superati su dipendenze temporanee. Backup e `.tools/` assenti dall’immagine.
+- [ ] Conferma visiva dell’utente e sottocasi browser rimasti nel rapporto.
+- [ ] Consegna e resa dei messaggi nella casella reale del proprietario.
+- [ ] Operazioni Git dell’utente e cinque job CI verdi sul candidato finale.
+
+I risultati del 16 e 14 ottobre sotto sono storici. Le caselle manuali aperte non vengono chiuse sulla base dei soli test automatici o di prove parziali.
 
 ## Incrementi V1/V2 — attivazione e collaudo
 
@@ -13,8 +30,8 @@ Implementazione e contratti in [V1_FEATURE_IMPLEMENTATION.md](V1_FEATURE_IMPLEME
 - [x] Typecheck, lint e build locali superati; 350 test API, 225 frontend, 3 renderer e 30 PostgreSQL superati.
 - [x] Nuova migrazione additiva predisposta e verificata da zero su PostgreSQL temporaneo dedicato.
 - [x] Renderer PDF in container sandboxato verificato con PDF di prova; nessun contenuto dell'app utilizzato.
-- [ ] Applicare l'ottava migrazione all'ambiente dell'app dopo backup e verifica destinazione, rigenerare Prisma e riavviare.
-- [ ] Configurare `PDF_RENDERER_SECRET` e avviare il profilo Compose `pdf` prima dei collaudi export.
+- [x] Otto migrazioni già presenti nell’app, verificate il 3 novembre dopo backup; Prisma rigenerato e API avviata. Nessuna nuova migrazione applicata in questo controllo.
+- [x] `PDF_RENDERER_SECRET` configurato localmente; profilo `pdf` con renderer e gateway avviato e verificato il 3 novembre.
 - [ ] Registrare B19–B26 oltre ai precedenti casi browser/email; correggere e ricollaudare eventuali difetti.
 - [x] Incremento pubblicato su `dev` in `30c09c5143bf0413edbe227e9727823257f033f5`: [CI 38882985629](https://github.com/gigapin/gigawiki-v2/actions/runs/38882985629) verde in quality, test-api, test-web, test-pdf e build. Container temporanei rimossi. Il successivo aggiornamento documentale richiede il proprio controllo CI.
 

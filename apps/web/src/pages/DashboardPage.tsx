@@ -293,7 +293,7 @@ function ActivityFeed() {
               key={a.id}
               style={{
                 display: 'grid',
-                gridTemplateColumns: '36px 1fr auto',
+                gridTemplateColumns: '36px minmax(0, 1fr) auto',
                 gap: 12,
                 alignItems: 'flex-start',
                 padding: '14px 16px',
@@ -332,7 +332,15 @@ function ActivityFeed() {
                   <Icon name={VERB_ICON[a.type] ?? 'edit'} size={9} stroke={2.2} />
                 </span>
               </div>
-              <div style={{ fontSize: 13.5, color: 'var(--db-ink-2)', lineHeight: 1.5 }}>
+              <div
+                style={{
+                  minWidth: 0,
+                  overflowWrap: 'anywhere',
+                  fontSize: 13.5,
+                  color: 'var(--db-ink-2)',
+                  lineHeight: 1.5,
+                }}
+              >
                 <b style={{ fontWeight: 600, color: 'var(--db-ink)' }}>{a.user?.name}</b>{' '}
                 {VERB_LABEL[a.type] ?? a.type.toLowerCase()}{' '}
                 <span
@@ -633,9 +641,7 @@ export function DashboardPage() {
       <StatCards />
 
       {/* two-col: activity + favorites */}
-      <div
-        style={{ display: 'grid', gridTemplateColumns: '1.4fr 1fr', gap: 28, alignItems: 'start' }}
-      >
+      <div className="grid min-w-0 grid-cols-1 items-start gap-7 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <ActivityFeed />
         <FavoritesList />
       </div>

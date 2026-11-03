@@ -30,3 +30,20 @@ it('renders text, wrapped HTML and JSON consistently without active content', ()
     ),
   ).not.toMatch(/file:|onerror|<script|internal/)
 })
+
+it('preserves editor table columns and safe dimensions for PDF output', () => {
+  const content =
+    '<table style="min-width: 50px"><colgroup><col style="min-width: 25px"><col style="width: 160px"></colgroup><tbody><tr><td colwidth="25"><p>QA</p></td><td colwidth="160"><p>42</p></td></tr></tbody></table>'
+  const html = wikiHTML(content)
+  expect(html).toContain('<colgroup>')
+  expect(html).toContain('min-width:50px')
+  expect(html).toContain('min-width:25px')
+  expect(html).toContain('width:160px')
+  expect(html).toContain('colwidth="160"')
+  expect(html).toContain('<p>42</p>')
+  expect(
+    sanitizeContent(
+      '<table style="min-width:expression(alert(1));background-image:url(http://internal)"><colgroup><col style="width:url(http://internal)"></colgroup></table>',
+    ),
+  ).not.toMatch(/expression|url\(|internal/)
+})

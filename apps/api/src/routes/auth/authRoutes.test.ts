@@ -28,6 +28,7 @@ vi.mock('../../lib/prisma.js', () => ({
       findUnique: vi.fn(),
       create: vi.fn(),
       update: vi.fn(),
+      updateMany: vi.fn(),
     },
     activity: { create: vi.fn().mockResolvedValue({ id: 'activity' }) },
     refreshToken: {
@@ -113,6 +114,7 @@ beforeEach(() => {
     callback: (tx: typeof prisma) => unknown,
   ) => callback(prisma)) as never)
   vi.mocked(prisma.emailInvite.updateMany).mockResolvedValue({ count: 1 })
+  vi.mocked(prisma.user.updateMany).mockResolvedValue({ count: 1 })
 })
 
 const fakeUser = {
@@ -402,8 +404,7 @@ describe('Registration and email verification', () => {
     vi.mocked(redis.getdel)
       .mockResolvedValueOnce(JSON.stringify({ id: 'user-1', email: fakeUser.email }))
       .mockResolvedValueOnce(null)
-    mockUser.findUnique.mockResolvedValue(fakeUser)
-    mockUser.update.mockResolvedValue(fakeUser)
+    mockUser.findUnique.mockResolvedValue({ ...fakeUser, emailConfirmed: false })
     const app = buildApp()
     const verified = await app.inject({
       method: 'POST',
@@ -411,9 +412,14 @@ describe('Registration and email verification', () => {
       payload: { token: 'test-token' },
     })
     expect(verified.statusCode).toBe(200)
-    expect(mockUser.update).toHaveBeenCalledWith({
-      where: { id: 'user-1', email: fakeUser.email },
+    expect(mockUser.updateMany).toHaveBeenCalledWith({
+      where: { id: 'user-1', email: fakeUser.email, emailConfirmed: false },
       data: { emailConfirmed: true, emailVerifiedAt: expect.any(Date) },
+    })
+    expect(emailQueue.add).toHaveBeenCalledWith('welcome', {
+      to: fakeUser.email,
+      template: 'welcome',
+      data: { name: fakeUser.name, loginUrl: 'http://localhost:5173/login' },
     })
     const reused = await app.inject({
       method: 'POST',
@@ -430,6 +436,60 @@ describe('Registration and email verification', () => {
     })
     expect(login.statusCode).toBe(200)
     expect(login.json().accessToken).toBeTruthy()
+  })
+
+  it('does not queue another welcome when another verification already confirmed the account', async () => {
+    vi.mocked(redis.getdel).mockResolvedValueOnce(
+      JSON.stringify({ id: fakeUser.id, email: fakeUser.email }),
+    )
+    mockUser.findUnique.mockResolvedValue(fakeUser)
+    mockUser.updateMany.mockResolvedValueOnce({ count: 0 })
+    const app = buildApp()
+    const response = await app.inject({
+      method: 'POST',
+      url: '/auth/verify-email',
+      payload: { token: 'another-verification' },
+    })
+    expect(response.statusCode).toBe(200)
+    expect(emailQueue.add).not.toHaveBeenCalled()
+    await app.close()
+  })
+
+  it('keeps verification successful when the welcome queue is unavailable', async () => {
+    vi.mocked(redis.getdel).mockResolvedValueOnce(
+      JSON.stringify({ id: fakeUser.id, email: fakeUser.email }),
+    )
+    mockUser.findUnique.mockResolvedValue({ ...fakeUser, emailConfirmed: false })
+    vi.mocked(emailQueue.add).mockRejectedValueOnce(new Error('queue unavailable'))
+    const app = buildApp()
+    const response = await app.inject({
+      method: 'POST',
+      url: '/auth/verify-email',
+      payload: { token: 'valid-verification' },
+    })
+    expect(response.statusCode).toBe(200)
+    expect(response.json().message).toBe('Email verified.')
+    expect(mockUser.updateMany).toHaveBeenCalled()
+    await app.close()
+  })
+
+  it('rejects a verification when the email changes while confirmation is in progress', async () => {
+    vi.mocked(redis.getdel).mockResolvedValueOnce(
+      JSON.stringify({ id: fakeUser.id, email: fakeUser.email }),
+    )
+    mockUser.findUnique
+      .mockResolvedValueOnce({ ...fakeUser, emailConfirmed: false })
+      .mockResolvedValueOnce({ ...fakeUser, email: 'changed@example.invalid' })
+    mockUser.updateMany.mockResolvedValueOnce({ count: 0 })
+    const app = buildApp()
+    const response = await app.inject({
+      method: 'POST',
+      url: '/auth/verify-email',
+      payload: { token: 'previous-email' },
+    })
+    expect(response.statusCode).toBe(400)
+    expect(emailQueue.add).not.toHaveBeenCalled()
+    await app.close()
   })
 
   it('rejects missing verification tokens before accessing Redis', async () => {

@@ -56,7 +56,7 @@ La nuova migrazione `20261016000000_v1_feature_parity` aggiunge campi account te
 
 ## Attivazione sull'app
 
-**La migrazione dell'app non è stata eseguita durante l'implementazione.** Verificare destinazione e backup prima di aggiornare un'installazione esistente. Il codice aggiornato richiede l'ottava migrazione; non avviarlo su uno schema con soltanto le sette precedenti. Non eseguire reset o seed.
+**Stato locale verificato il 3 novembre 2026:** il database dell’app contiene già tutte le otto migrazioni, compresa `20261016000000_v1_feature_parity`, applicata il 16 ottobre. Verificati checksum e stato Prisma; backup ripristinato su database temporaneo, client rigenerato e app riavviata. Nessuna migrazione è stata applicata durante il controllo del 3 novembre. I comandi sotto rimangono la procedura per installazioni ancora da aggiornare: verificare destinazione e backup, senza reset o seed.
 
 ```sh
 ./bin/pnpm --filter wiki-content build
@@ -76,7 +76,9 @@ docker compose -f docker-compose.yml --profile pdf up -d --build
 ./bin/pnpm dev
 ```
 
-Il file Compose esplicito avvia l'infrastruttura e il renderer senza occupare la porta API locale. Il renderer espone solo loopback per sviluppo e usa una rete interna dedicata; l'API Docker vi è collegata insieme alla propria rete normale. Non pubblicare la porta del renderer su Internet. Il container browser usa `init` e la capacità `SYS_ADMIN` richiesta dall'immagine Puppeteer ufficiale per la sandbox; l'API non riceve nuovi privilegi né Chromium.
+Il file Compose esplicito avvia l'infrastruttura, il renderer e `pdf-gateway` senza occupare la porta API locale. Il gateway Nginx espone soltanto `127.0.0.1:3002` e inoltra `/health` e `/render` al renderer. È necessario perché una rete Docker esclusivamente interna non pubblicava la porta sull’host durante il collaudo locale. Il container Chromium rimane soltanto sulla rete interna dedicata, senza porte pubblicate; gateway e API Docker vi accedono insieme alla propria rete normale. L’API Docker continua a usare direttamente `http://pdf:3002`. Non pubblicare il gateway su Internet. Il container browser usa `init` e la capacità `SYS_ADMIN` richiesta dall'immagine Puppeteer ufficiale per la sandbox; l'API non riceve nuovi privilegi né Chromium.
+
+Per avviare soltanto i componenti PDF: `docker compose -f docker-compose.yml --profile pdf up -d --build pdf-gateway` (avvia anche il renderer dipendente). Il collaudo host usato anche in CI è `node --env-file=.env .github/scripts/pdf-smoke.mjs`; verifica salute, rifiuto delle richieste senza segreto, validazione e generazione PDF senza stampare il segreto.
 
 Senza segreto/configurazione o renderer disponibile, export restituisce 503 senza influire sugli altri flussi. Consegna solo la pagina salvata e non avvia un salvataggio dell'editor. Il renderer non dispone di credenziali DB/S3: l'API risolve soltanto asset registrati e li incorpora, senza fetch arbitrari. Script documento disabilitati e richieste di rete bloccate; massimo due elaborazioni, timeout 30 secondi, immagini singole massimo 10 MB e totale asset massimo 20 MB. Asset mancanti o non registrati producono un errore esplicito.
 
