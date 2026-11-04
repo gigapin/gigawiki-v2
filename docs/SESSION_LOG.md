@@ -14,17 +14,19 @@
 
 ## Stato attuale
 
-**Aggiornato al:** 2026-11-03
+**Aggiornato al:** 2026-11-04
 
 | | |
 |---|---|
 | Branch di lavoro | `dev` come riferimento storico; nessuna verifica Git in questa sessione |
 | Remote | `git@github.com:gigapin/gigawiki-v2.git` |
-| Task completati | 40 / 40 obiettivi principali implementati con scostamenti concordati; F01–F14 chiusi nel codice. Confronto statico V1 completato e incrementi R01–R15 implementati secondo le scelte approvate; import M01–M03 escluso; parità totale non certificata |
-| Fase corrente | **Collaudo operativo** — otto migrazioni già presenti e verificate nell’app, Prisma rigenerato, renderer PDF configurato e app locale avviata. Corretti gateway PDF, riapertura tabelle, layout mobile e benvenuto email. Modifiche lasciate nel workspace; conferme manuali residue e CI del candidato finale aperte |
+| Task completati | EXT01–EXT07 implementati e verificati localmente il 4 novembre; 40 / 40 obiettivi principali implementati con scostamenti concordati; F01–F14 chiusi nel codice. Confronto statico V1 completato e incrementi R01–R15 implementati secondo le scelte approvate; import M01–M03 escluso; parità totale non certificata |
+| Fase corrente | **API esterne completate e attivate sul database locale**, con nona migrazione applicata dopo backup e ripristino verificato; rilascio remoto da eseguire. Resta il **collaudo operativo** precedente — nove migrazioni ora applicate nell’app, Prisma rigenerato, renderer PDF configurato e app locale avviata. Corretti gateway PDF, riapertura tabelle, layout mobile e benvenuto email. Modifiche lasciate nel workspace; conferme manuali residue e CI del candidato finale aperte |
 | Backend | Audit F01–F14 e incrementi R01–R15 implementati. 357 test ordinari, 3 renderer e 31 PostgreSQL temporaneo superati; benvenuto accodato dopo verifica email con protezione dai duplicati. Vedere il rapporto del 3 novembre |
 | Frontend | Login, Register, Verify email, ForgotPassword, ResetPassword, AcceptInvite, Dashboard, Subjects, Project detail, scelta destinazione nuova pagina, reader ed editor Tiptap. Bozza/pubblicazione, breadcrumb, tema light/dark, upload e resize immagini, link, syntax highlighting, autosave, drawer revisioni, menzioni e menu contestuale implementati. Tag Project via modal, preferiti/commenti nel reader Page, sidebar con Section, ricerca per Project, spostamento Project, toolbar completa e logo implementati; Settings complete (Profile, Password, Appearance, Users, Invites, App Settings) |
 | CI/CD | Ultimo esito storico registrato: cinque job verdi su `30c09c5`, run 38882985629. Smoke PDF esteso al gateway host; workflow validato localmente. Nessuna CI remota verificata in questa sessione; operazioni Git esclusivamente dell’utente |
+
+**API esterne — 4 novembre:** [EXT01–EXT07](GIGAWIKI_V2_TASKS.md#fase-6--api-esterne-di-sola-lettura) implementati e verificati nel workspace: API key revocabili, letture pubbliche/pubblicate per Project e Settings → API and integrations. Nona migrazione verificata su PostgreSQL 16 temporaneo e poi applicata al database locale dopo backup; 18 nuove integrazioni esterne e 31 preesistenti superate, insieme a 357 test API ordinari, 260 frontend e typecheck/lint/build. [Contratto, risultati e attivazione](EXTERNAL_READ_API.md). Attivazione locale verificata con inserimento chiave/concessione in transazione annullata; nessuna pubblicazione o operazione Git. Le verifiche browser/SMTP del 3 novembre restano storiche e non sono state ripetute.
 
 **Verifica del 3 novembre:** [V2_VALIDATION_2026-11-03.md](V2_VALIDATION_2026-11-03.md). Il database dell’app aveva già tutte le otto migrazioni: verificati stato Prisma e checksum, senza applicare nuove migrazioni. Backup privato in `.tools/backups/20261103-121953/`, ripristinato su PostgreSQL temporaneo e confrontato su tutte le 16 tabelle. Segreto PDF configurato nel solo `.env` locale; renderer isolato e gateway loopback avviati. Chromium reale con account sintetici ha verificato i flussi descritti nel rapporto; E01–E05 sono stati provati con SMTP reale verso Mailpit locale, senza inviare messaggi a caselle esterne. Restano i sottocasi manuali indicati nel rapporto e la consegna alla casella dell’utente.
 
@@ -107,6 +109,20 @@ Legenda: ✅ fatto · 🟡 parziale · ⬜ non iniziato
 
 ---
 
+### Fase 6 — API esterne di sola lettura
+
+Stati riferiti al codice e alle verifiche locali; attivazione sul database locale eseguita dopo backup, rilascio remoto ancora da eseguire. [Contratto e risultati](EXTERNAL_READ_API.md).
+
+| Task | Stato | Risultato atteso |
+|---|---|---|
+| EXT01 — Contratto API e tipi condivisi | ✅ | DTO e schemi conformi al contratto documentale |
+| EXT02 — Persistenza chiavi | ✅ | Hash, concessioni Project e migrazione |
+| EXT03 — Autenticazione e policy esterne | ✅ | Solo lettura, nessun bypass Admin o policy disattivata |
+| EXT04 — Gestione chiavi | ✅ | Creazione, elenco e revoca con sessione utente |
+| EXT05 — Consultazione wiki | ✅ | Project → Section → Page, paginazione e HTML |
+| EXT06 — Impostazioni | ✅ | Gestione autonoma delle chiavi e copia iniziale |
+| EXT07 — Collaudo e guida | ✅ | Integrazioni, regressioni e guida verificata |
+
 ## Scostamenti dalla specifica
 
 Punti in cui il codice si discosta da `GIGAWIKI_V2_TASKS.md`. Vanno **letti prima** di «completare» il task corrispondente, altrimenti si rischia di riscrivere scelte già prese di proposito.
@@ -132,6 +148,8 @@ Punti in cui il codice si discosta da `GIGAWIKI_V2_TASKS.md`. Vanno **letti prim
 ## Prossimi passi — ripresa del lavoro
 
 Gli incrementi approvati R01–R15 sono implementati secondo [V1_FEATURE_IMPLEMENTATION.md](V1_FEATURE_IMPLEMENTATION.md), con revisioni conservate e migrazione dati V1 esclusa.
+
+**API esterne completate:** EXT01–EXT07 chiusi nel codice e nelle verifiche locali. Attivazione locale completata dopo backup e ripristino verificato: tutte le nove migrazioni sono applicate. Ricaricare Settings → API and integrations e creare la chiave. Per altri ambienti seguire il [contratto e la guida](EXTERNAL_READ_API.md#attivazione-e-comandi-di-verifica). Git e rilascio restano gestiti dall'utente; i collaudi operativi preesistenti sotto restano aperti.
 
 1. Completare i sottocasi browser ancora aperti nel [rapporto del 3 novembre](V2_VALIDATION_2026-11-03.md); la matrice B01–B26 resta la guida, senza equiparare le prove parziali al collaudo completo.
 2. Il proprietario verifica la consegna nella propria casella e la resa grafica dei messaggi. Invito/verifica/reset/reinvio/token sono stati verificati in ambiente isolato con Mailpit; non certificano la consegna esterna.
@@ -168,6 +186,43 @@ Chi clona il repo su una macchina nuova deve ricreare `init.sh` (o avere Node su
 ---
 
 ## Log delle sessioni
+
+### 2026-11-04 — Migrazione locale per risolvere errore creazione API key
+
+- Causa confermata dal log: Prisma P2021, tabella `public.api_keys` assente. `migrate status` riportava la sola migrazione `20261104000000_external_read_api` in sospeso.
+- Creato backup privato in `.tools/backups/20261104-155059-api-keys/database.dump` e verificato il ripristino completo su PostgreSQL 16 temporaneo: 16 tabelle e otto migrazioni preesistenti. Container temporaneo rimosso.
+- Applicata la nona migrazione al database locale `gigawiki` su localhost:5434. Stato finale Prisma aggiornato; nessun reset o seed, nessuna modifica al codice applicativo.
+- Verificata creazione Prisma di chiave con concessione Project usando i select/helper reali, in transazione annullata: nessuna chiave di prova salvata. Health API 200, processo locale lasciato attivo. Nessuna operazione Git o pubblicazione.
+
+**Lasciato aperto:** prova dell'utente da Settings → API and integrations dopo ricaricamento; rilascio remoto e precedenti collaudi operativi invariati.
+
+### 2026-11-04 — Ripristino raggiungibilità API al login
+
+- Frontend attivo su localhost:5173, API non in ascolto sulla porta 3001: questa condizione causava “Unable to reach the server”. Avviata l’API locale con `./bin/pnpm --filter gigawiki-v2-api dev`, lasciata in esecuzione.
+- Verificati health 200, lettura Settings dal database 200, preflight CORS login 204 e login con account sintetico inesistente 401 “Invalid credentials”; nessun accesso a un account reale e nessuna modifica ai contenuti.
+- `prisma migrate status` in sola lettura: database dell’app su localhost:5434 con nona migrazione `20261104000000_external_read_api` ancora da applicare. Nessuna migrazione eseguita. Nessuna modifica al codice applicativo o operazione Git.
+
+**Lasciato aperto:** applicare la migrazione delle API key dopo backup, come già indicato nella guida; la raggiungibilità del login è ripristinata. Durante una richiesta diagnostica con body vuoto rilevata anche validazione login incompleta (500 anziché 400), distinta dal problema di connessione e non modificata in questo intervento.
+
+### 2026-11-04 — Implementazione API esterne EXT01–EXT07
+
+- Implementati DTO/schemi condivisi, modelli ApiKey/ApiKeyProject e migrazione `20261104000000_external_read_api`. Segreti casuali da 32 byte, hash SHA-256, prefisso per identificazione e concessioni esplicite ai propri Project.
+- Aggiunte gestione chiavi con sessione GiGaWiki e API esterne con autenticazione distinta; selettore paginato dedicato ai propri Project, inclusi quelli sotto antenati privati. Filtri esterni sempre pubblici/pubblicati, senza bypass Admin o dipendenza da ENFORCE_CONTENT_ACCESS; API key respinte sulle API interne. Letture senza tracking.
+- Aggiunta Settings → API and integrations per Editor/Admin: creazione, copia iniziale e revoca. Il segreto non entra nelle cache TanStack e viene rimosso alla chiusura/uscita o cambio account.
+- Verifiche: nove migrazioni da zero su PostgreSQL 16 temporaneo, 18 integrazioni esterne e 31 esistenti superate; 357 API ordinari e 260 frontend superati (8 nuovi casi). Typecheck/lint/build superati; warning preesistenti conservati. Corretto durante i test il dettaglio pagina per escludere il contenuto sorgente e restituire solo HTML sanificato.
+- Contratto allineato al formato errori effettivo `{ error, code, details? }` del normalizzatore esistente; nessuna modifica al wire interno. Aggiornati guida, roadmap, README, documenti test/CI e workflow con nuova suite PostgreSQL.
+- Migrazione provata soltanto su database temporaneo; nessuna operazione Git, pubblicazione, CI remota o nuova prova browser/SMTP. La copertura UI è Testing Library/jsdom.
+
+**Lasciato aperto:** attivazione sul database di destinazione dopo backup, riavvio e rilascio gestiti dall'utente; precedenti collaudi operativi invariati. Nessun task EXT di implementazione residuo.
+
+### 2026-11-04 — Task e contratto per le API esterne
+
+- Aggiunta fase EXT01–EXT07 alla roadmap con obiettivi, file previsti, dipendenze, endpoint e verifiche; implementazione marcata non iniziata.
+- Creato [EXTERNAL_READ_API.md](EXTERNAL_READ_API.md) con gestione chiavi via sessione GiGaWiki e consultazione dedicata Project → Section → Page, DTO, paginazione, errori, HTML sanificato ed esempio da backend esterno.
+- Scelte confermate: chiavi revocabili gestite nelle impostazioni, concessione esplicita dei propri Project, solo pubblici/pubblicati, esclusi restricted/bozze/commenti/revisioni. Nessun bypass Admin; controlli indipendenti da ENFORCE_CONTENT_ACCESS; API key inutilizzabili sulle rotte interne.
+- Modificati soltanto i tre documenti; controllo locale di struttura, riferimenti e copertura task. Nessuna esecuzione di test applicativi, migrazioni, operazioni Git o pubblicazione.
+
+**Lasciato aperto:** implementazione EXT01–EXT07 e relative verifiche runtime; collaudi operativi precedenti invariati.
 
 ### 2026-11-03 — Toolbar editor compatta e New Page riordinata
 

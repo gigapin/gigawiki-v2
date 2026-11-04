@@ -81,6 +81,7 @@ model User {
   imagesUploaded Image[]       @relation("ImageCreatedBy")
   imagesUpdated  Image[]       @relation("ImageUpdatedBy")
   invitesSent    EmailInvite[] @relation("InviteSentBy")
+  apiKeys        ApiKey[]
 
   @@map("users")
 }
@@ -175,6 +176,7 @@ model Project {
   views      View[]     @relation("ProjectViews")
   activities Activity[] @relation("ProjectActivities")
   pages      Page[]
+  apiKeyGrants ApiKeyProject[]
 
   @@index([slug])
   @@index([subjectId])
@@ -495,4 +497,30 @@ model RefreshToken {
   @@index([userId])
   @@index([token])
   @@map("refresh_tokens")
+}
+
+model ApiKey {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String    @db.VarChar(100)
+  prefix    String
+  secretHash String   @unique
+  createdAt DateTime  @default(now())
+  revokedAt DateTime?
+  projects  ApiKeyProject[]
+
+  @@index([userId])
+  @@map("api_keys")
+}
+
+model ApiKeyProject {
+  apiKeyId String
+  projectId String
+  apiKey ApiKey @relation(fields: [apiKeyId], references: [id], onDelete: Cascade)
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@id([apiKeyId, projectId])
+  @@index([projectId])
+  @@map("api_key_projects")
 }

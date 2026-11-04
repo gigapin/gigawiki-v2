@@ -10,6 +10,7 @@ import { FavoritesPage, ProjectsPage, TagsPage, TagResourcesPage } from '@/pages
 import { InitialPasswordPage } from '@/pages/auth/InitialPasswordPage'
 import { RecycleBinPage } from '@/pages/settings/RecycleBinPage'
 import { ImageAuditPage } from '@/pages/settings/ImageAuditPage'
+import { ApiKeysPage } from '@/pages/settings/ApiKeysPage'
 import { PasswordPage } from '@/pages/settings/PasswordPage'
 import { AppearancePage } from '@/pages/settings/AppearancePage'
 import { UsersPage } from '@/pages/settings/UsersPage'
@@ -205,6 +206,16 @@ const usersRoute = createRoute({
   },
   component: UsersPage,
 })
+const apiKeysRoute = createRoute({
+  getParentRoute: () => settingsRoute,
+  path: '/api-keys',
+  staticData: { title: 'API and integrations' },
+  beforeLoad: () => {
+    if (!['EDITOR', 'ADMIN'].includes(useAuthStore.getState().user?.role ?? ''))
+      throw redirect({ to: '/settings/profile' })
+  },
+  component: ApiKeysPage,
+})
 const appSettingsRoute = createRoute({
   getParentRoute: () => settingsRoute,
   path: '/app',
@@ -281,6 +292,7 @@ const routeTree = rootRoute.addChildren([
     indexRoute,
     settingsRoute.addChildren([
       settingsIndexRoute,
+      apiKeysRoute,
       recycleBinRoute,
       imageAuditRoute,
       profileRoute,

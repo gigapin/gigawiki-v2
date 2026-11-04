@@ -79,6 +79,8 @@ jobs:
         run: pnpm --filter gigawiki-v2-api test:features:db
       - name: PostgreSQL Settings integration tests
         run: pnpm --filter gigawiki-v2-api test:settings:db
+      - name: PostgreSQL external read API integration tests
+        run: pnpm --filter gigawiki-v2-api test:external:db
 
   test-web:
     runs-on: ubuntu-latest

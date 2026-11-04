@@ -16,7 +16,8 @@
     "content-access:audit": "node --import tsx src/scripts/audit-content-access.ts",
     "sessions:invalidate": "node --import tsx src/scripts/invalidate-sessions.ts",
     "test:parity:db": "RUN_PARITY_DB_TESTS=1 vitest run src/__tests__/parity.integration.test.ts",
-    "test:features:db": "RUN_FEATURE_DB_TESTS=1 vitest run src/__tests__/features.integration.test.ts"
+    "test:features:db": "RUN_FEATURE_DB_TESTS=1 vitest run src/__tests__/features.integration.test.ts",
+    "test:external:db": "RUN_EXTERNAL_DB_TESTS=1 vitest run src/__tests__/external.integration.test.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

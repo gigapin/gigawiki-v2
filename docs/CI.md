@@ -5,7 +5,7 @@ Il workflow [.github/workflows/ci.yml](../.github/workflows/ci.yml) parte su pus
 I quattro job, utilizzabili come status check per la protezione dei branch, sono:
 
 - `quality`: lint e typecheck di API, web e shared.
-- `test-api`: PostgreSQL 16 e Redis 7 temporanei, tutte le migrazioni, test ordinari e le quattro suite PostgreSQL (API, parità/concorrenza, nuove funzionalità, Settings).
+- `test-api`: PostgreSQL 16 e Redis 7 temporanei, tutte le migrazioni, test ordinari e le cinque suite PostgreSQL (API, parità/concorrenza, nuove funzionalità, Settings, API esterne).
 - `test-web`: test Vitest/Testing Library/jsdom.
 - `build`: attende gli altri tre, compila API e web e conserva `web-dist` per 7 giorni.
 
@@ -38,3 +38,5 @@ Per permessi e collaudi reali vedere [V2_RELEASE_CHECKLIST.md](V2_RELEASE_CHECKL
 L’incremento V1 aggiunge il job `test-pdf` (unitari e Chromium Docker con sandbox); `build` dipende anche da questo job. Il setup compila `wiki-content` e `shared`. I conteggi e le run precedenti sono storici; vedere [V1_FEATURE_IMPLEMENTATION.md](V1_FEATURE_IMPLEMENTATION.md) e session log per il nuovo incremento.
 
 Incremento funzionale pubblicato in `30c09c5143bf0413edbe227e9727823257f033f5`: [run 38882985629](https://github.com/gigapin/gigawiki-v2/actions/runs/38882985629) conclusa con tutti e cinque i job verdi. Test: 350 API ordinari, 30 PostgreSQL, 225 frontend, 3 renderer più smoke Docker Chromium. Ottava migrazione verificata soltanto su DB temporaneo; il database dell’app resta invariato. Eventuali commit successivi richiedono il proprio controllo CI.
+
+Aggiornamento del 4 novembre 2026: aggiunto `test:external:db` a `test-api`, dopo le altre integrazioni. La nuova migrazione viene inclusa dal passo `prisma migrate deploy` esistente. Verifiche locali: 357 API ordinari, 49 PostgreSQL e 260 frontend; typecheck/lint/build superati. Nessuna nuova CI remota verificata e nessuna operazione Git eseguita.

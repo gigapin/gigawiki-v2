@@ -4,6 +4,8 @@ import { contentContext } from '../lib/content-access.js'
 import { guardContentRequest, normalizeError, validateRequest } from '../lib/request-validation.js'
 
 import { imageAuditRoutes } from './image-audits.js'
+import { apiKeyRoutes } from './users/apiKeys.js'
+import { externalReadRoutes } from './external/read.js'
 import { pdfRoutes } from './pdf.js'
 import { parityRoutes } from './parity.js'
 import { provisioningRoutes, completeInitialPassword } from './users/provisioning.js'
@@ -84,6 +86,7 @@ export function registerRoutes(app: FastifyInstance) {
   app.addHook('preValidation', validateRequest)
   app.addHook('onSend', normalizeError)
   app.register(serveUploadedImage)
+  app.register(externalReadRoutes, { prefix: '/api/v2/external' })
   // Auth routes (unprotected, under /api/v2)
   app.register(
     (instance, _, done) => {
@@ -114,6 +117,7 @@ export function registerRoutes(app: FastifyInstance) {
       instance.addHook('preHandler', guardContentRequest)
 
       instance.register(imageAuditRoutes)
+      instance.register(apiKeyRoutes)
       instance.register(pdfRoutes)
       instance.register(parityRoutes)
       instance.register(provisioningRoutes)

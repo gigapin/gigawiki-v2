@@ -9,3 +9,4 @@ export * from './tag.schema.js'
 export * from './pagination.schema.js'
 
 export * from './request.schema.js'
+export * from './external.schema.js'

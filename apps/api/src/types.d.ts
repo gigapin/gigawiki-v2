@@ -1,7 +1,10 @@
-import { FastifyRequest, FastifyReply } from 'fastify'
+import { FastifyReply } from 'fastify'
 import '@fastify/jwt'
 
 declare module 'fastify' {
+  interface FastifyRequest {
+    externalApiKey?: { id: string; userId: string } | null
+  }
   interface FastifyInstance {
     authenticate: (request: FastifyRequest, reply: FastifyReply) => Promise<void>
     requireRole: (

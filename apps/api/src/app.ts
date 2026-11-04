@@ -10,7 +10,7 @@ import authJwtPlugin from './plugins/auth.js'
 import multipartPlugin from './plugins/multipart.js'
 import { registerRoutes } from './routes/index.js'
 
-export const app = Fastify({ logger: true })
+export const app = Fastify({ logger: { redact: ['req.headers.authorization'] } })
 
 // ── Plugins (order matters) ───────────────────────────────────────
 app.register(helmetPlugin)

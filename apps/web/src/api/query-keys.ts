@@ -1,5 +1,7 @@
 // Keep resource prefixes stable: mutations invalidate every pagination/filter variant.
 export const queryKeys = {
+  apiKeys: (userId: string | undefined) => ['api-keys', userId] as const,
+  apiKeyProjects: (userId: string | undefined) => ['api-key-projects', userId] as const,
   root: (resource: string) => [resource] as const,
   subjects: (params: object = {}) => ['subjects', params] as const,
   subject: (slug: string | undefined) => ['subject', slug] as const,
