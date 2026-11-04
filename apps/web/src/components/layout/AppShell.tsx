@@ -67,7 +67,12 @@ export function AppShell() {
         )}
 
         <main style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-          <Topbar onMenuToggle={() => setMobileOpen((v) => !v)} />
+          <Topbar
+            onMenuToggle={() => {
+              if (window.matchMedia('(max-width: 880px)').matches) setMobileOpen((v) => !v)
+              else setCollapsed((v) => !v)
+            }}
+          />
           <div style={{ flex: 1, minHeight: 0 }}>
             <Outlet />
           </div>

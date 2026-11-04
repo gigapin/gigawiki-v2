@@ -1,26 +1,15 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
-import {
-  ArrowDown,
-  ArrowUp,
-  FileText,
-  Folder,
-  GripVertical,
-  Lock,
-  Pencil,
-  Plus,
-  Trash2,
-} from 'lucide-react'
+import { FileText, Folder, Lock, Pencil, Plus, Tags, Trash2 } from 'lucide-react'
 import { isAxiosError } from 'axios'
 import { toast } from 'sonner'
 
 import { Description } from '@/components/shared/Description'
 import { useDeleteProject, useProject } from '@/api/projects'
 import { usePages } from '@/api/pages'
-import { useSectionMutations, useSections, type SectionWithCount } from '@/api/sections'
-import { ResourceMetadata } from '@/components/shared/ResourceMetadata'
-import { CommentSection } from '@/components/comments/CommentSection'
+import { useDeleteSection, useSections, type SectionWithCount } from '@/api/sections'
 import { ProjectFormDialog } from '@/components/projects/ProjectFormDialog'
+import { ProjectTagsDialog } from '@/components/projects/ProjectTagsDialog'
 import { SectionFormDialog } from '@/components/projects/SectionFormDialog'
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
 import { EmptyState, ErrorState, ListSkeleton } from '@/components/shared/ResourceState'
@@ -30,10 +19,40 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { apiErrorMessage } from '@/lib/api-error'
-import { moveSection } from '@/lib/section-order'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { useAuthStore } from '@/stores/auth.store'
 
 const PAGE_SIZE = 10
+
+function SectionAction({
+  label,
+  onClick,
+  children,
+  destructive = false,
+}: {
+  label: string
+  onClick: () => void
+  children: ReactNode
+  destructive?: boolean
+}) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild onFocus={(event) => event.preventDefault()}>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label={label}
+          className={destructive ? 'size-9 shrink-0 text-destructive' : 'size-9 shrink-0'}
+          onClick={onClick}
+        >
+          {children}
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  )
+}
 
 export function ProjectDetailPage() {
   const { slug } = useParams({ from: '/_auth/projects/$slug' })
@@ -47,14 +66,14 @@ export function ProjectDetail({ slug, sectionSlug }: { slug: string; sectionSlug
   const user = useAuthStore((state) => state.user)
   const projectQuery = useProject(slug, { refetchOnMount: 'always' })
   const sectionsQuery = useSections(slug)
-  const { remove, reorder } = useSectionMutations(slug)
+  const remove = useDeleteSection(slug)
   const [selectedId, setSelectedId] = useState<string>()
   const [page, setPage] = useState(1)
   const [editProject, setEditProject] = useState(false)
+  const [tagsOpen, setTagsOpen] = useState(false)
   const [sectionForm, setSectionForm] = useState<SectionWithCount | 'new' | null>(null)
   const [deleteSection, setDeleteSection] = useState<SectionWithCount | null>(null)
   const [deleteOpen, setDeleteOpen] = useState(false)
-  const [draggedId, setDraggedId] = useState<string | null>(null)
   const sections = sectionsQuery.data ?? []
   const activeSection =
     sections.find((section) =>
@@ -74,23 +93,10 @@ export function ProjectDetail({ slug, sectionSlug }: { slug: string; sectionSlug
     },
   })
 
-  function selectSection(id: string) {
-    setSelectedId(id)
+  function selectSection(section: { id: string; slug: string }) {
+    setSelectedId(section.id)
     setPage(1)
-    const section = sections.find((item) => item.id === id)
-    if (section)
-      void navigate({ to: '/projects/$slug', params: { slug }, search: { section: section.slug } })
-  }
-  async function move(id: string, targetId: string) {
-    if (!canManage || reorder.isPending) return
-    const ordered = moveSection(sections, id, targetId)
-    if (!ordered) return
-    try {
-      await reorder.mutateAsync(ordered)
-      toast.success('Section order updated')
-    } catch (error) {
-      toast.error(apiErrorMessage(error))
-    }
+    void navigate({ to: '/projects/$slug', params: { slug }, search: { section: section.slug } })
   }
 
   if (projectQuery.isPending)
@@ -148,7 +154,7 @@ export function ProjectDetail({ slug, sectionSlug }: { slug: string; sectionSlug
                 {project.visibility}
               </Badge>
               {project.tags?.map((tag) => (
-                <Badge key={tag.id} variant="secondary">
+                <Badge key={tag.id} variant="secondary" className="max-w-full break-all">
                   {tag.name}
                 </Badge>
               ))}
@@ -156,63 +162,80 @@ export function ProjectDetail({ slug, sectionSlug }: { slug: string; sectionSlug
           </div>
           <div className="flex flex-wrap gap-2">
             {canManage && (
-              <Button variant="outline" size="sm" onClick={() => setEditProject(true)}>
-                <Pencil /> Edit project
-              </Button>
+              <div className="flex gap-2">
+                <Button variant="outline" size="sm" onClick={() => setEditProject(true)}>
+                  <Pencil /> Edit project
+                </Button>
+                {isAdmin && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="text-destructive"
+                    onClick={() => {
+                      deletion.reset()
+                      setDeleteOpen(true)
+                    }}
+                  >
+                    <Trash2 /> Delete project
+                  </Button>
+                )}
+              </div>
             )}
-            {isAdmin && (
-              <Button
-                variant="outline"
-                size="sm"
-                className="text-destructive"
-                onClick={() => {
-                  deletion.reset()
-                  setDeleteOpen(true)
-                }}
-              >
-                <Trash2 /> Delete project
+            {canCreate && (
+              <Button variant="outline" size="sm" onClick={() => setTagsOpen(true)}>
+                <Tags /> Add tags
               </Button>
             )}
           </div>
         </div>
       </header>
-      <ResourceMetadata
-        resource={{ type: 'projects', id: project.id, slug }}
-        tags={project.tags}
-        favorited={Boolean(project._count?.favorites)}
-      />
-      <CommentSection key={project.id} resource={{ type: 'projects', id: project.id, slug }} />
-      {activeSection && (
-        <div className="space-y-4">
-          <ResourceMetadata
-            key={`meta-${activeSection.id}`}
-            resource={{ type: 'sections', id: activeSection.id, slug: activeSection.slug }}
-            tags={activeSection.tags}
-            favorited={Boolean(activeSection.favorites?.length)}
-          />
-          <CommentSection
-            key={activeSection.id}
-            resource={{ type: 'sections', id: activeSection.id, slug: activeSection.slug }}
-          />
-        </div>
-      )}
-
       <div className="grid items-start gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
-            <CardTitle className="text-base">Sections</CardTitle>
-            {canCreate && (
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label="New section"
-                onClick={() => setSectionForm('new')}
-              >
-                <Plus />
-              </Button>
-            )}
+        <Card role="region" aria-label="Sections">
+          <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 border-b">
+            <CardTitle className="min-w-0 break-words text-base leading-6">
+              {activeSection?.title ?? 'Sections'}
+            </CardTitle>
+            <TooltipProvider delayDuration={300}>
+              <div className="flex items-center gap-1">
+                {canCreate && (
+                  <SectionAction label="Add section" onClick={() => setSectionForm('new')}>
+                    <Plus />
+                  </SectionAction>
+                )}
+                {canManage && activeSection && (
+                  <SectionAction label="Edit section" onClick={() => setSectionForm(activeSection)}>
+                    <Pencil />
+                  </SectionAction>
+                )}
+                {isAdmin && activeSection && (
+                  <SectionAction
+                    label="Delete section"
+                    destructive
+                    onClick={() => {
+                      remove.reset()
+                      setDeleteSection(activeSection)
+                    }}
+                  >
+                    <Trash2 />
+                  </SectionAction>
+                )}
+              </div>
+            </TooltipProvider>
           </CardHeader>
-          <CardContent className="space-y-2">
+          <CardContent className="space-y-4 pt-4">
+            {activeSection && (
+              <div className="space-y-2">
+                <Badge variant="outline">{activeSection.visibility}</Badge>
+                {activeSection.description && (
+                  <div className="whitespace-pre-wrap text-sm text-muted-foreground">
+                    <Description
+                      value={activeSection.description}
+                      format={activeSection.descriptionFormat}
+                    />
+                  </div>
+                )}
+              </div>
+            )}
             {sectionsQuery.isPending ? (
               <ListSkeleton />
             ) : sectionsQuery.isError ? (
@@ -224,202 +247,104 @@ export function ProjectDetail({ slug, sectionSlug }: { slug: string; sectionSlug
               <p className="text-sm text-muted-foreground">No sections yet.</p>
             ) : (
               <ul aria-label="Project sections" className="space-y-1">
-                {sections.map((section, index) => (
-                  <li
-                    key={section.id}
-                    onDragOver={(event) => {
-                      if (draggedId && canManage && !reorder.isPending) event.preventDefault()
-                    }}
-                    onDrop={(event) => {
-                      event.preventDefault()
-                      if (draggedId) void move(draggedId, section.id)
-                      setDraggedId(null)
-                    }}
-                    className={
-                      activeSection?.id === section.id ? 'rounded-md bg-accent' : 'rounded-md'
-                    }
-                  >
-                    <div className="flex items-center gap-1">
-                      {canManage && (
-                        <button
-                          type="button"
-                          disabled={reorder.isPending}
-                          draggable={!reorder.isPending}
-                          aria-label={`Drag ${section.title} to reorder`}
-                          title="Drag to reorder, or use the move buttons below"
-                          className="cursor-grab rounded p-1 text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                          onDragStart={(event) => {
-                            event.dataTransfer.setData('text/plain', section.id)
-                            setDraggedId(section.id)
-                          }}
-                          onDragEnd={() => setDraggedId(null)}
-                        >
-                          <GripVertical className="size-4" />
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        aria-current={activeSection?.id === section.id ? 'true' : undefined}
-                        onClick={() => selectSection(section.id)}
-                        className="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-md px-2 py-3 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                      >
-                        <span className="truncate">{section.title}</span>
-                        <span className="text-xs text-muted-foreground">
-                          {section._count.pages}
-                        </span>
-                      </button>
-                    </div>
-                    {canManage && (
-                      <div className="flex justify-end gap-1 px-2 pb-1">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="size-7"
-                          aria-label={`Move ${section.title} up`}
-                          disabled={index === 0 || reorder.isPending}
-                          onClick={() => void move(section.id, sections[index - 1].id)}
-                        >
-                          <ArrowUp />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="size-7"
-                          aria-label={`Move ${section.title} down`}
-                          disabled={index === sections.length - 1 || reorder.isPending}
-                          onClick={() => void move(section.id, sections[index + 1].id)}
-                        >
-                          <ArrowDown />
-                        </Button>
-                      </div>
-                    )}
+                {sections.map((section) => (
+                  <li key={section.id}>
+                    <button
+                      type="button"
+                      aria-current={activeSection?.id === section.id ? 'true' : undefined}
+                      onClick={() => selectSection(section)}
+                      className={`block w-full break-words rounded-md px-3 py-3 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${activeSection?.id === section.id ? 'bg-accent' : 'hover:bg-accent/50'}`}
+                    >
+                      {section.title}
+                    </button>
                   </li>
                 ))}
               </ul>
             )}
-            {reorder.isPending && (
-              <p role="status" className="text-xs text-muted-foreground">
-                Saving section order…
-              </p>
-            )}
           </CardContent>
         </Card>
 
-        <section className="min-w-0 space-y-4" aria-label="Section pages">
-          {sectionsQuery.isPending || sectionsQuery.isError ? null : !activeSection ? (
-            <EmptyState
-              title="Create your first section"
-              description="Sections organize the pages in this project."
-              action={
-                canCreate && (
-                  <Button onClick={() => setSectionForm('new')}>
-                    <Plus /> New section
-                  </Button>
-                )
-              }
-            />
-          ) : (
-            <>
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="space-y-2">
-                  <h2 className="text-xl font-semibold">{activeSection.title}</h2>
-                  {activeSection.description && (
-                    <div className="whitespace-pre-wrap text-sm text-muted-foreground">
-                      <Description
-                        value={activeSection.description}
-                        format={activeSection.descriptionFormat}
-                      />
-                    </div>
-                  )}
-                  <Badge variant="outline">{activeSection.visibility}</Badge>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {canCreate && (
-                    <Button size="sm" asChild>
-                      <Link
-                        to="/projects/$projectSlug/sections/$sectionSlug/pages/new"
-                        params={{ projectSlug: slug, sectionSlug: activeSection.slug }}
-                      >
-                        <Plus /> New page
-                      </Link>
-                    </Button>
-                  )}
-                  {canManage && (
-                    <Button variant="ghost" size="sm" onClick={() => setSectionForm(activeSection)}>
-                      <Pencil /> Edit section
-                    </Button>
-                  )}
-                  {isAdmin && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="text-destructive"
-                      onClick={() => {
-                        remove.reset()
-                        setDeleteSection(activeSection)
-                      }}
-                    >
-                      <Trash2 /> Delete section
-                    </Button>
-                  )}
-                </div>
+        <Card className="min-w-0" role="region" aria-label="Section pages">
+          <CardHeader className="flex flex-row items-center justify-between gap-3 space-y-0 border-b">
+            <CardTitle className="text-base leading-6">Pages</CardTitle>
+            {canCreate && activeSection && (
+              <Button size="sm" asChild>
+                <Link
+                  to="/projects/$projectSlug/sections/$sectionSlug/pages/new"
+                  params={{ projectSlug: slug, sectionSlug: activeSection.slug }}
+                >
+                  <Plus /> New page
+                </Link>
+              </Button>
+            )}
+          </CardHeader>
+          <CardContent className="p-0">
+            {sectionsQuery.isPending || sectionsQuery.isError ? null : !activeSection ? (
+              <div className="p-6">
+                <EmptyState
+                  title="Create your first section"
+                  description="Sections organize the pages in this project."
+                />
               </div>
-              {pagesQuery.isPending ? (
+            ) : pagesQuery.isPending ? (
+              <div className="p-6">
                 <ListSkeleton />
-              ) : pagesQuery.isError ? (
+              </div>
+            ) : pagesQuery.isError ? (
+              <div className="p-6">
                 <ErrorState
                   description={apiErrorMessage(pagesQuery.error)}
                   onRetry={() => void pagesQuery.refetch()}
                 />
-              ) : pagesQuery.data?.pages.length === 0 ? (
+              </div>
+            ) : pagesQuery.data?.pages.length === 0 ? (
+              <div className="p-6">
                 <EmptyState
                   title="No pages in this section"
                   description="Pages added to this section will appear here."
                 />
-              ) : (
-                <Card>
-                  <CardContent className="divide-y p-0">
-                    <ul className="divide-y">
-                      {pagesQuery.data?.pages.map((item) => (
-                        <li key={item.id} className="flex items-start gap-3 p-4">
-                          <FileText
-                            className="mt-1 size-5 shrink-0 text-muted-foreground"
-                            aria-hidden="true"
-                          />
-                          <div className="min-w-0 flex-1 space-y-2">
-                            <h3 className="break-words font-medium">
-                              <Link
-                                className="hover:underline"
-                                to="/pages/$slug"
-                                params={{ slug: item.slug }}
-                              >
-                                {item.title}
-                              </Link>
-                            </h3>
-                            <div className="flex flex-wrap gap-2">
-                              {item.isDraft && <Badge variant="secondary">Draft</Badge>}
-                              <Badge variant="outline">{item.visibility}</Badge>
-                              {item.restricted && (
-                                <Badge variant="outline">
-                                  <Lock className="mr-1 size-3" />
-                                  Restricted
-                                </Badge>
-                              )}
-                            </div>
-                            <p className="text-xs text-muted-foreground">
-                              Created by {item.createdBy.name} · Updated{' '}
-                              <time dateTime={new Date(item.updatedAt).toISOString()}>
-                                {new Date(item.updatedAt).toLocaleDateString('en-GB')}
-                              </time>
-                            </p>
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
-                  </CardContent>
-                </Card>
-              )}
-              {pagesQuery.data && (
+              </div>
+            ) : (
+              <ul className="divide-y">
+                {pagesQuery.data?.pages.map((item) => (
+                  <li key={item.id} className="flex items-start gap-3 p-4">
+                    <FileText
+                      className="mt-1 size-5 shrink-0 text-muted-foreground"
+                      aria-hidden="true"
+                    />
+                    <div className="min-w-0 flex-1 space-y-2">
+                      <h3 className="break-words font-medium">
+                        <Link
+                          className="hover:underline"
+                          to="/pages/$slug"
+                          params={{ slug: item.slug }}
+                        >
+                          {item.title}
+                        </Link>
+                      </h3>
+                      <div className="flex flex-wrap gap-2">
+                        {item.isDraft && <Badge variant="secondary">Draft</Badge>}
+                        <Badge variant="outline">{item.visibility}</Badge>
+                        {item.restricted && (
+                          <Badge variant="outline">
+                            <Lock className="mr-1 size-3" />
+                            Restricted
+                          </Badge>
+                        )}
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        Created by {item.createdBy.name} · Updated{' '}
+                        <time dateTime={new Date(item.updatedAt).toISOString()}>
+                          {new Date(item.updatedAt).toLocaleDateString('en-GB')}
+                        </time>
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {activeSection && pagesQuery.data && (
+              <div className="border-t px-6 py-4">
                 <Pagination
                   page={page}
                   total={pagesQuery.data.total}
@@ -427,12 +352,18 @@ export function ProjectDetail({ slug, sectionSlug }: { slug: string; sectionSlug
                   disabled={pagesQuery.isFetching}
                   onChange={setPage}
                 />
-              )}
-            </>
-          )}
-        </section>
+              </div>
+            )}
+          </CardContent>
+        </Card>
       </div>
 
+      {tagsOpen && (
+        <ProjectTagsDialog
+          project={{ id: project.id, slug, tags: project.tags ?? [] }}
+          onClose={() => setTagsOpen(false)}
+        />
+      )}
       {editProject && (
         <ProjectFormDialog
           project={project}
@@ -451,7 +382,7 @@ export function ProjectDetail({ slug, sectionSlug }: { slug: string; sectionSlug
           projectSlug={slug}
           onClose={() => setSectionForm(null)}
           onSaved={(saved) => {
-            selectSection(saved.id)
+            selectSection(saved)
           }}
         />
       )}
@@ -477,8 +408,18 @@ export function ProjectDetail({ slug, sectionSlug }: { slug: string; sectionSlug
           if (deleteSection)
             remove.mutate(deleteSection.slug, {
               onSuccess: () => {
+                const next =
+                  activeSection?.id === deleteSection.id
+                    ? sections.find((section) => section.id !== deleteSection.id)
+                    : activeSection
                 setDeleteSection(null)
+                setSelectedId(next?.id)
                 setPage(1)
+                void navigate({
+                  to: '/projects/$slug',
+                  params: { slug },
+                  search: { section: next?.slug },
+                })
               },
             })
         }}

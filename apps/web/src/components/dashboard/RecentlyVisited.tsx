@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { BookOpen, Folder, History } from 'lucide-react'
+import { BookOpen, History } from 'lucide-react'
 
 import { useRecentViews } from '@/api/views'
 import type { RecentView } from '@/api/views'
@@ -17,21 +17,19 @@ function visitedLabel(date: string) {
   return formatter.format(-Math.floor(minutes / 1440), 'day')
 }
 function RecentViewCard({ view }: { view: RecentView }) {
-  const resource = view.page ?? view.project ?? view.section ?? view.subject
+  const resource = view.page
   if (!resource) return null
-  const type = view.page ? 'Page' : view.project ? 'Project' : view.section ? 'Section' : 'Subject'
-  const title = 'title' in resource ? resource.title : resource.name
-  const Glyph = view.page ? BookOpen : Folder
+  const title = resource.title
   const content = (
     <>
       <div className="flex items-start gap-3">
         <span className="rounded-lg bg-secondary p-2 text-primary">
-          <Glyph className="size-5" />
+          <BookOpen className="size-5" />
         </span>
         <div className="min-w-0 flex-1">
           <p className="break-words font-medium">{title}</p>
           <Badge variant="outline" className="mt-1">
-            {type}
+            Page
           </Badge>
         </div>
       </div>
@@ -46,36 +44,11 @@ function RecentViewCard({ view }: { view: RecentView }) {
   )
   const className =
     'block rounded-xl border bg-card p-4 text-card-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
-  if (view.page)
-    return (
-      <Link className={className} to="/pages/$slug" params={{ slug: view.page.slug }}>
-        {content}
-      </Link>
-    )
-  if (view.project)
-    return (
-      <Link className={className} to="/projects/$slug" params={{ slug: view.project.slug }}>
-        {content}
-      </Link>
-    )
-  if (view.section)
-    return (
-      <Link
-        className={className}
-        to="/projects/$slug"
-        params={{ slug: view.section.project.slug }}
-        search={{ section: view.section.slug }}
-      >
-        {content}
-      </Link>
-    )
-  if (view.subject)
-    return (
-      <Link className={className} to="/subjects/$slug" params={{ slug: view.subject.slug }}>
-        {content}
-      </Link>
-    )
-  return null
+  return (
+    <Link className={className} to="/pages/$slug" params={{ slug: resource.slug }}>
+      {content}
+    </Link>
+  )
 }
 export function RecentlyVisited() {
   const [ranking, setRanking] = useState<'recent' | 'popular'>('recent')
@@ -108,10 +81,7 @@ export function RecentlyVisited() {
           onRetry={() => void query.refetch()}
         />
       ) : query.data.views.length === 0 ? (
-        <EmptyState
-          title="No recent visits yet"
-          description="Pages and projects you open will appear here."
-        />
+        <EmptyState title="No recent visits yet" description="Pages you open will appear here." />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {query.data.views.map((view) => (

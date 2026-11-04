@@ -22,6 +22,7 @@ function useTagInvalidation(slug: string) {
     Promise.all([
       client.invalidateQueries({ queryKey: queryKeys.page(slug), exact: true }),
       client.invalidateQueries({ queryKey: queryKeys.root('tags') }),
+      client.invalidateQueries({ queryKey: queryKeys.root('tags-catalog') }),
     ])
 }
 export function useCreateTag(slug: string, pageId: string) {

@@ -43,6 +43,10 @@ function render(role) {
   state.user = { role }
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } })
   client.setQueryData(['page', 'welcome'], page)
+  client.setQueryData(['page-navigation', '/pages/welcome/navigation', {}], {
+    previous: { title: 'Before', slug: 'before' },
+    next: { title: 'After', slug: 'after' },
+  })
   const html = renderToStaticMarkup(
     createElement(QueryClientProvider, { client }, createElement(PageReaderPage)),
   )
@@ -55,13 +59,17 @@ beforeEach(() => {
 })
 
 it.each(['GUEST', 'EDITOR', 'ADMIN'])(
-  'shows page actions for %s according to permissions',
+  'keeps the reader clean and actions collapsed for %s',
   (role) => {
     const { html, client } = render(role)
     expect(html).toContain('Wiki content')
-    expect(html.includes('Delete page')).toBe(role === 'ADMIN')
-    expect(html.includes('Edit page')).toBe(role !== 'GUEST')
-    expect(html.includes('View history')).toBe(role !== 'GUEST')
+    expect(html).toContain('aria-label="Page actions"')
+    expect(html).not.toContain('Delete page')
+    expect(html).not.toContain('Edit page')
+    expect(html).not.toContain('View history')
+    expect(html).not.toContain('Tags and favorites')
+    expect(html.indexOf('</article>')).toBeLessThan(html.indexOf('aria-label="Page navigation"'))
+    expect(html.indexOf('aria-label="Page navigation"')).toBeLessThan(html.indexOf('<summary'))
     client.clear()
   },
 )

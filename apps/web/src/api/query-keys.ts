@@ -17,9 +17,22 @@ export const queryKeys = {
   comments: (type: string, slug: string, ...pagination: number[]) =>
     ['comments', type, slug, ...pagination] as const,
   tags: (prefix: string) => ['tags', prefix] as const,
-  favorites: (countOnly: boolean, userId: string | undefined, page: number, limit: number) =>
-    [countOnly ? 'favorites-count' : 'favorites', userId, page, limit] as const,
-  views: (userId: string | undefined, limit: number) => ['views', userId, 1, limit] as const,
+  favorites: (
+    countOnly: boolean,
+    userId: string | undefined,
+    page: number,
+    limit: number,
+    resource?: 'page',
+  ) =>
+    [
+      countOnly ? 'favorites-count' : 'favorites',
+      userId,
+      page,
+      limit,
+      ...(resource ? [resource] : []),
+    ] as const,
+  views: (userId: string | undefined, limit: number, resource?: 'page') =>
+    ['views', userId, 1, limit, ...(resource ? [resource] : [])] as const,
   activities: (params: object = {}, countOnly = false) =>
     [countOnly ? 'activities-count' : 'activities', params] as const,
   users: (params: object) => ['admin-users', params] as const,

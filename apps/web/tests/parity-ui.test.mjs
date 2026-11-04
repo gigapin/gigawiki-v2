@@ -91,3 +91,36 @@ it('loads actual Admin counts', async () => {
   expect(screen.getByText('12')).toBeTruthy()
   expect(screen.getByText('6')).toBeTruthy()
 })
+
+it('requests only page favorites for dashboard lists and counts', async () => {
+  apiClient.get.mockImplementation(async (url) => ({
+    data: url.endsWith('/favorites')
+      ? {
+          favorites: [
+            {
+              id: 'fp',
+              pageId: 'p',
+              page: { title: 'Saved page' },
+              createdAt: new Date().toISOString(),
+            },
+            {
+              id: 'fpr',
+              projectId: 'pr',
+              project: { name: 'Saved project' },
+              createdAt: new Date().toISOString(),
+            },
+          ],
+          total: 1,
+        }
+      : url.endsWith('/activities')
+        ? { activities: [], total: 0 }
+        : { subjects: [], total: 0 },
+  }))
+  mount(DashboardPage)
+  await screen.findByText('Saved page')
+  expect(screen.queryByText('Saved project')).toBeNull()
+  const requests = apiClient.get.mock.calls.filter(([url]) => url.endsWith('/favorites'))
+  expect(requests.some(([, { params }]) => params.limit === 6)).toBe(true)
+  expect(requests.some(([, { params }]) => params.limit === 1)).toBe(true)
+  expect(requests.every(([, { params }]) => params.resource === 'page')).toBe(true)
+})

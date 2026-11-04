@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useBlocker, useNavigate, useParams } from '@tanstack/react-router'
 import { toast } from 'sonner'
+import { ChevronDown, Settings2 } from 'lucide-react'
 
 import { usePage, useSavePage, type PageInput } from '@/api/pages'
 import { useProject } from '@/api/projects'
@@ -247,42 +248,56 @@ export function PageForm({
           onChange={(e) => change({ title: e.target.value })}
           disabled={mutation.isPending}
           placeholder="Page title"
+          className="h-12 text-lg font-medium"
         />
       </div>
-      <div className="max-w-xs space-y-2">
-        <Label htmlFor="page-visibility">Visibility</Label>
-        <Select
-          value={input.visibility}
-          onValueChange={(visibility: 'PUBLIC' | 'PRIVATE') => change({ visibility })}
-          disabled={mutation.isPending}
-        >
-          <SelectTrigger id="page-visibility">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="PUBLIC">Public</SelectItem>
-            <SelectItem value="PRIVATE">Private</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
-      {(user.role === 'ADMIN' || initial.ownedById === user.id || !slug) && (
-        <label className="flex items-center gap-2">
-          <input
-            type="checkbox"
-            checked={input.restricted ?? false}
-            disabled={mutation.isPending}
-            onChange={(e) => change({ restricted: e.target.checked })}
-          />
-          Restricted to owner and Admin
-        </label>
-      )}
-      {user.role === 'ADMIN' && slug && (
-        <OwnerPicker
-          value={input.ownedById}
-          disabled={mutation.isPending}
-          onChange={(ownedById) => change({ ownedById })}
-        />
-      )}
+      <details className="group rounded-lg border bg-card">
+        <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm [&::-webkit-details-marker]:hidden">
+          <Settings2 className="size-4 text-muted-foreground" />
+          <span>Page settings</span>
+          <span className="ml-auto text-xs text-muted-foreground">
+            {input.visibility === 'PRIVATE' ? 'Private' : 'Public'}
+            {input.restricted && ' · Restricted'}
+          </span>
+          <ChevronDown className="size-4 text-muted-foreground transition-transform group-open:rotate-180" />
+        </summary>
+        <div className="grid items-center gap-4 border-t p-4 sm:grid-cols-2">
+          <div className="space-y-2">
+            <Label htmlFor="page-visibility">Visibility</Label>
+            <Select
+              value={input.visibility}
+              onValueChange={(visibility: 'PUBLIC' | 'PRIVATE') => change({ visibility })}
+              disabled={mutation.isPending}
+            >
+              <SelectTrigger id="page-visibility">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="PUBLIC">Public</SelectItem>
+                <SelectItem value="PRIVATE">Private</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          {(user.role === 'ADMIN' || initial.ownedById === user.id || !slug) && (
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={input.restricted ?? false}
+                disabled={mutation.isPending}
+                onChange={(e) => change({ restricted: e.target.checked })}
+              />
+              Restricted to owner and Admin
+            </label>
+          )}
+          {user.role === 'ADMIN' && slug && (
+            <OwnerPicker
+              value={input.ownedById}
+              disabled={mutation.isPending}
+              onChange={(ownedById) => change({ ownedById })}
+            />
+          )}
+        </div>
+      </details>
       {mutation.isError && (
         <p role="alert" className="text-sm text-destructive">
           {apiErrorMessage(mutation.error)}

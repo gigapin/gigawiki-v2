@@ -22,8 +22,8 @@
 | Remote | `git@github.com:gigapin/gigawiki-v2.git` |
 | Task completati | 40 / 40 obiettivi principali implementati con scostamenti concordati; F01–F14 chiusi nel codice. Confronto statico V1 completato e incrementi R01–R15 implementati secondo le scelte approvate; import M01–M03 escluso; parità totale non certificata |
 | Fase corrente | **Collaudo operativo** — otto migrazioni già presenti e verificate nell’app, Prisma rigenerato, renderer PDF configurato e app locale avviata. Corretti gateway PDF, riapertura tabelle, layout mobile e benvenuto email. Modifiche lasciate nel workspace; conferme manuali residue e CI del candidato finale aperte |
-| Backend | Audit F01–F14 e incrementi R01–R15 implementati. 354 test ordinari, 3 renderer e 30 PostgreSQL temporaneo superati; benvenuto accodato dopo verifica email con protezione dai duplicati. Vedere il rapporto del 3 novembre |
-| Frontend | Login, Register, Verify email, ForgotPassword, ResetPassword, AcceptInvite, Dashboard, Subjects, Project detail, scelta destinazione nuova pagina, reader ed editor Tiptap. Bozza/pubblicazione, breadcrumb, tema light/dark, upload e resize immagini, link, syntax highlighting, autosave, drawer revisioni, menzioni e menu contestuale implementati. Tag/preferiti/commenti su Page/Project/Section, sidebar con Section, ricerca per Project, spostamento Project, toolbar completa e logo implementati; Settings complete (Profile, Password, Appearance, Users, Invites, App Settings) |
+| Backend | Audit F01–F14 e incrementi R01–R15 implementati. 357 test ordinari, 3 renderer e 31 PostgreSQL temporaneo superati; benvenuto accodato dopo verifica email con protezione dai duplicati. Vedere il rapporto del 3 novembre |
+| Frontend | Login, Register, Verify email, ForgotPassword, ResetPassword, AcceptInvite, Dashboard, Subjects, Project detail, scelta destinazione nuova pagina, reader ed editor Tiptap. Bozza/pubblicazione, breadcrumb, tema light/dark, upload e resize immagini, link, syntax highlighting, autosave, drawer revisioni, menzioni e menu contestuale implementati. Tag Project via modal, preferiti/commenti nel reader Page, sidebar con Section, ricerca per Project, spostamento Project, toolbar completa e logo implementati; Settings complete (Profile, Password, Appearance, Users, Invites, App Settings) |
 | CI/CD | Ultimo esito storico registrato: cinque job verdi su `30c09c5`, run 38882985629. Smoke PDF esteso al gateway host; workflow validato localmente. Nessuna CI remota verificata in questa sessione; operazioni Git esclusivamente dell’utente |
 
 **Verifica del 3 novembre:** [V2_VALIDATION_2026-11-03.md](V2_VALIDATION_2026-11-03.md). Il database dell’app aveva già tutte le otto migrazioni: verificati stato Prisma e checksum, senza applicare nuove migrazioni. Backup privato in `.tools/backups/20261103-121953/`, ripristinato su PostgreSQL temporaneo e confrontato su tutte le 16 tabelle. Segreto PDF configurato nel solo `.env` locale; renderer isolato e gateway loopback avviati. Chromium reale con account sintetici ha verificato i flussi descritti nel rapporto; E01–E05 sono stati provati con SMTP reale verso Mailpit locale, senza inviare messaggi a caselle esterne. Restano i sottocasi manuali indicati nel rapporto e la consegna alla casella dell’utente.
@@ -70,7 +70,7 @@ Legenda: ✅ fatto · 🟡 parziale · ⬜ non iniziato
 | 14 | Modulo Sections | ✅ | CRUD e riordino con attività atomiche, accesso gerarchico e controlli proprietario/Admin. |
 | 15 | Modulo Pages | ✅ | CRUD, ricerca raggruppata e salvataggio atomico; expectedRevision, summary e conflitto 409. |
 | 16 | Modulo Revisions | ✅ | Cronologia Editor/Admin filtrata per accesso; restore atomico con snapshot e attività. |
-| 17 | Modulo Comments | ✅ | Commenti/risposte e modifiche registrati atomicamente; UI Page/Project/Section. |
+| 17 | Modulo Comments | ✅ | Commenti/risposte e modifiche registrati atomicamente; UI nel reader Page. Pannelli Project/Section rimossi su richiesta del 3 novembre. |
 | 18 | Tags, favorites, views, activities | ✅ | Preferiti/tag/visite filtrati per accesso, attività reali e feed personale. |
 | 19 | Modulo Images | ✅ | WebP, storage locale/S3 e driver persistito per asset; protezioni traversal/symlink, volume Docker. |
 | 20 | Modulo Settings | ✅ | GET /settings pubblico; logo selezionabile/rimuovibile e SITE_LOGO_URL derivato per UI/email. |
@@ -88,10 +88,10 @@ Legenda: ✅ fatto · 🟡 parziale · ⬜ non iniziato
 | 27 | Componenti di layout | ✅ | Sidebar Subject/Project/Section lazy; ricerca raggruppata per Project. |
 | 28 | Pagine auth | ✅ | Login, Register, VerifyEmail, AuthLayout, reinvio verifica, ForgotPassword, ResetPassword e AcceptInvite. Inviti avviano la sessione; errori e validazione coperti in jsdom. Resta verifica browser/SMTP |
 | 29 | Dashboard | ✅ | Statistiche Admin reali, feed personale, preferiti e visite; rimossi valori inventati. |
-| 30 | Pagine Subjects / Projects / Sections | ✅ | Selector/spostamento Subject del Project, metadati e commenti sui contenitori. |
-| 31 | Page view + editor Tiptap | ✅ | Toolbar completa, restricted/proprietario, salvataggio atomico e 409 con bozza preservata. |
+| 30 | Pagine Subjects / Projects / Sections | ✅ | Selector/spostamento Subject del Project, tag via modal e sezioni selezionabili con azioni a icone nel riquadro sinistro; pannelli social rimossi su richiesta. |
+| 31 | Page view + editor Tiptap | ✅ | Reader con menu azioni accanto al titolo, tag via modal e navigazione prima dei commenti; toolbar editor completa, restricted/proprietario, salvataggio atomico e 409 con bozza preservata. |
 | 32 | Drawer revisioni | ✅ | Cronologia/anteprima Editor/Admin; restore atomico con summary, conferma e navigazione allo slug ripristinato. |
-| 33 | Componente commenti | ✅ | Thread paginati, risposte espandibili, avatar, markdown-lite, modifica/eliminazione e cache ottimistica con rollback. Integrato in Page, Project e Section. |
+| 33 | Componente commenti | ✅ | Thread paginati, risposte espandibili, avatar, markdown-lite, modifica/eliminazione e cache ottimistica con rollback. Integrato nel reader Page; pannelli Project/Section rimossi su richiesta del 3 novembre, API conservate. |
 | 34 | Pagine settings | ✅ | Profilo, password, tema locale, Users e Invites Admin, App Settings con upload/rimozione logo. Prove browser/SMTP ancora aperte. |
 | 35 | Hook TanStack Query | ✅ | Hook e adapter tipizzati in `src/api`; query key condivise con filtri/paginazione, cache CRUD centralizzata, login/logout condivisi, ricerca cancellabile e upload tramite mutazioni. Bootstrap/loader/Tiptap usano adapter senza hook dove necessario. ESLint impedisce HTTP e hook di trasporto nei consumatori |
 
@@ -99,8 +99,8 @@ Legenda: ✅ fatto · 🟡 parziale · ⬜ non iniziato
 
 | # | Task | Stato | Note |
 |---|---|---|---|
-| 36 | Test backend | ✅ | 354 test ordinari e 30 PostgreSQL superati (8 API + 3 Settings + 9 parità + 10 incrementi); solo DB temporaneo gigawiki_test, con gli isolamenti documentati. |
-| 37 | Test componenti frontend | ✅ | 226 test Vitest su 30 file; regressione su riapertura tabelle inclusa. Chromium reale eseguito il 3 novembre; sottocasi manuali residui nel rapporto. |
+| 36 | Test backend | ✅ | 357 test ordinari e 31 PostgreSQL superati (8 API + 3 Settings + 9 parità + 11 incrementi); solo DB temporaneo gigawiki_test, con gli isolamenti documentati. |
+| 37 | Test componenti frontend | ✅ | 252 test Vitest su 33 file; regressioni su tabelle, Dashboard, menu reader/Create e toolbar editor incluse. Chromium reale eseguito il 3 novembre; sottocasi manuali residui nel rapporto. |
 | 38 | Dockerfile per l'API | ✅ | Build shared e packaging pnpm deploy/Prisma; immagine compilata e smoke runtime shared/Prisma/storage locale superato. |
 | 39 | GitHub Actions CI | ✅ | quality, test-api, test-web, test-pdf e build; 30 integrazioni PostgreSQL e smoke PDF sul gateway host. Ultima CI remota registrata su 30c09c5; ogni nuovo candidato richiede CI sul proprio SHA a cura dell’utente. |
 | 40 | Init repo GitHub | ✅ | CONTRIBUTING e README aggiornati; main/dev mantenuti. Main protetto: PR, quattro check CI, branch aggiornato, conversazioni risolte, niente bypass Admin/force push/eliminazione. Zero review esterne confermate dall’utente, unico collaboratore. Repo pubblico conservato. Vedere REPOSITORY.md |
@@ -111,7 +111,7 @@ Legenda: ✅ fatto · 🟡 parziale · ⬜ non iniziato
 
 Punti in cui il codice si discosta da `GIGAWIKI_V2_TASKS.md`. Vanno **letti prima** di «completare» il task corrispondente, altrimenti si rischia di riscrivere scelte già prese di proposito.
 
-1. **Test backend (task 36).** 354 prove ordinarie e 30 integrazioni PostgreSQL superate. Le 8 integrazioni API e le 3 Settings mantengono il rollback concordato; i 9 casi di parità e i 10 degli incrementi usano commit e pulizia delle fixture su `gigawiki_test` temporaneo. Otto migrazioni verificate da zero sui test e già presenti nell’app; nessuna nuova migrazione applicata al database dell’app durante il controllo del 3 novembre. Redis/coda email e S3 rimangono simulati nei test pertinenti. Vedere [DATABASE_TESTS.md](DATABASE_TESTS.md) e [PARITY_IMPLEMENTATION.md](PARITY_IMPLEMENTATION.md).
+1. **Test backend (task 36).** 357 prove ordinarie e 31 integrazioni PostgreSQL superate. Le 8 integrazioni API e le 3 Settings mantengono il rollback concordato; i 9 casi di parità e gli 11 degli incrementi usano commit e pulizia delle fixture su `gigawiki_test` temporaneo. Otto migrazioni verificate da zero sui test e già presenti nell’app; nessuna nuova migrazione applicata al database dell’app durante il controllo del 3 novembre. Redis/coda email e S3 rimangono simulati nei test pertinenti. Vedere [DATABASE_TESTS.md](DATABASE_TESTS.md) e [PARITY_IMPLEMENTATION.md](PARITY_IMPLEMENTATION.md).
 2. **Env consolidato (14 ottobre).** Configurazione unica in `apps/api/src/config/env.ts`; eliminato il re-export inutilizzato `lib/env.ts`, aggiornata la guida locale.
 3. **Login obbligatorio e policy concordata.** PUBLIC è leggibile dagli utenti autenticati; PRIVATE, restricted e bozze seguono i vincoli gerarchici documentati in [PARITY_IMPLEMENTATION.md](PARITY_IMPLEMENTATION.md). Il gate `ENFORCE_CONTENT_ACCESS=true` è attivo sull’app locale dopo audit e conferma del 14 ottobre; il filtro sugli antenati eliminati è sempre applicato.
 4. **Meilisearch rimosso (14 ottobre).** Ricerca PostgreSQL mantenuta; servizio e dichiarazione volume inutilizzati rimossi dal Compose senza eliminare i volumi dati esistenti.
@@ -122,6 +122,12 @@ Punti in cui il codice si discosta da `GIGAWIKI_V2_TASKS.md`. Vanno **letti prim
 ---
 
 8. **Cronologia riservata a Editor/Admin.** Su richiesta dell’utente, i Guest non possono vedere né interrogare lista/dettaglio revisioni: 403 API, pulsante nascosto e drawer non montato. Questa scelta prevale sulle letture pubbliche descritte nel task 16.
+
+9. **Semplificazione Project/Section (3 novembre).** Tag Project via modal multiplo accanto a Edit, niente preferiti/commenti nei contenitori. Lista sezioni con soli titoli selezionabili e azioni a icone nel medesimo riquadro; rimossi frecce e drag di riordino dalla UI Project, conservando l’API. Le vecchie descrizioni dei pannelli social/riordino sono storiche rispetto a questa scelta dell’utente.
+
+10. **Reader centrato sul contenuto (3 novembre).** Tutte le azioni pagina nel menu a tre puntini verticali all’estrema destra della riga del titolo: modifica, cronologia, tag, preferito, PDF e cancellazione secondo i permessi esistenti. Icona da 24 px e area cliccabile da 44 px. Autore e contenuto seguono subito il titolo, tag gestiti in modal; precedente a sinistra e successiva a destra sotto il contenuto, prima dei commenti.
+
+11. **Editor ordinato (3 novembre).** Tiptap conservato; toolbar con icone/tooltip e gruppi per cronologia, stile, formattazione, colori, allineamento/liste, inserimenti e strumenti. Paragraph/H1–H4 in un unico select, allineamento e inserimenti in menu; opzioni tabella/linguaggio visibili solo nel blocco pertinente. Visibilità, restrizioni e proprietario raccolti in Page settings richiudibile, lasciando spazio alla scrittura.
 
 ## Prossimi passi — ripresa del lavoro
 
@@ -162,6 +168,58 @@ Chi clona il repo su una macchina nuova deve ricreare `init.sh` (o avere Node su
 ---
 
 ## Log delle sessioni
+
+### 2026-11-03 — Toolbar editor compatta e New Page riordinata
+
+- Sostituiti i pulsanti di testo sparsi con gruppi di icone e tooltip. Un select per Paragraph/Heading 1–4 riflette il blocco corrente senza rimuovere il titolo se si sceglie nuovamente lo stesso livello. Menu per allineamento e Insert (citazione, codice, tabella, separatore), link e immagini accessibili direttamente.
+- Azioni righe/colonne/cancellazione nel menu Table options, mostrato solo dentro una tabella. Selettore linguaggio soltanto nel codice; preservati selezione, undo/redo, formati, upload/paste/drop, link e fullscreen/Escape. Aggiunto lo stile H4 coerente con gli altri titoli.
+- Titolo più leggibile, impostazioni pagina raccolte nel pannello Page settings inizialmente chiuso e area di scrittura più ampia. Salvataggi, autosave, conflitti e permessi conservati.
+- Superati 252 test frontend su 33 file, typecheck, lint e build, con soli warning preesistenti. Verifica Chromium su API sintetiche: nuova pagina e modifica, titoli, selezione/link/allineamento, tabella, codice, immagini, fullscreen, impostazioni, Save draft e Publish. Nessun dato reale modificato e nessuna operazione Git. Evidenze private in `.tools/qa/editor-*`.
+
+### 2026-11-03 — Menu Create operativo e sidebar semplificata
+
+- New project e New subject nella Topbar aprono i form reali e navigano alla risorsa creata dopo il salvataggio. New page mantiene la scelta della destinazione. Create nascosto ai Guest, menu Radix con supporto tastiera e modal con i permessi esistenti.
+- Creazione progetto globale con scelta Subject obbligatoria, paginazione del selettore, errore recuperabile e messaggio in assenza di Subject. Rimossi dal menu i placeholder From template/Import: queste funzioni non sono implementate e restano da definire.
+- Rimossi solo i link globali Projects e Tags dalla sidebar; conservati albero Subject/Project/Section/Page, rotte e accessi contestuali.
+- Superati 248 test frontend su 33 file, typecheck, lint e build, con soli warning preesistenti. Chromium reale verifica creazione Subject/Project, destinazione, errore/retry, annullamento, New page, tastiera, permessi Editor/Admin/Guest e mobile a 390 px. API intercettate con dati sintetici, nessuna scrittura ai dati reali; evidenze private in `.tools/qa/create-*`. Nessuna operazione Git.
+
+### 2026-11-03 — Posizione e visibilità del menu pagina
+
+- Menu spostato all’estrema destra della riga del titolo, con tendina allineata al bordo destro. Tre puntini verticali da 24 px, tratto più marcato e area cliccabile da 44 px.
+- Verifiche: test reader/menu, lint dei file modificati e build frontend.
+
+### 2026-11-03 — Reader pulito e azioni nel menu a tre puntini
+
+- Raccolte modifica, cronologia, tag, preferito, export PDF e cancellazione nel menu accanto al titolo. Rimossi toolbar e pannello metadati inline: autore e contenuto seguono il titolo. Permessi conservati, cancellazione con conferma ed errori PDF/preferiti visibili tramite toast dopo la chiusura del menu.
+- Tag pagina spostati in modal con suggerimenti, normalizzazione, blocco duplicati e limite di dieci; rinomina e rimozione conservano i controlli autore/Admin. Catalogo invalidato anche dopo aggiunta/rimozione tag pagina.
+- Navigazione sotto il contenuto e prima dei commenti: precedente a sinistra, successiva a destra anche quando è l’unico link disponibile.
+- Corretto un problema rilevato dai nuovi test: la risposta di un preferito avviato prima del cambio account non può aggiornare la cache del nuovo utente.
+- Superati 239 test frontend su 32 file, typecheck, lint e build; restano i warning preesistenti. Chromium reale su frontend compilato con API sintetiche verifica desktop/mobile 390 px, menu e permessi dei tre ruoli, ciclo tag, preferiti, cronologia/anteprima, PDF con errore e download, annullamento/conferma eliminazione e posizioni dei link. Evidenze private in `.tools/qa/reader-*`; nessun dato reale modificato e nessuna operazione Git.
+
+### 2026-11-03 — Allineamento riquadri Project e raggruppamento azioni
+
+- Azioni progetto raggruppate nell’ordine Edit/Delete, seguite da Add tags; il bottone tag non si interpone più tra le due azioni del progetto.
+- Nome, descrizione e visibilità della sezione selezionata spostati nel riquadro sinistro. Il riquadro destro contiene intestazione Pages/New page e lista pagine nello stesso bordo: i due riquadri e le intestazioni partono allineati.
+- Typecheck, lint del file, build e 11 test mirati superati. Chromium verifica ordine pulsanti, coordinate dei bordi/intestazioni, navigazione sezioni, modal tag e layout mobile su dati sintetici. Nessun dato dell’app o operazione Git coinvolti.
+
+### 2026-11-03 — Dettaglio Project: tag nel modal e azioni sezioni raccolte
+
+- Rimosso il form tag inline dal dettaglio progetto. “Add tags” accanto a “Edit project” apre un modal per più nomi separati da virgole/righe; normalizzazione, deduplica e limite 10/50 caratteri. In caso di errore parziale il form conserva solo i nomi non salvati, evitando duplicati al retry; catalogo tag invalidato dopo gli aggiornamenti.
+- Rimossi i pannelli preferiti/commenti del Project e della Section selezionata. Le API e i dati preesistenti sono conservati; i commenti restano nel reader delle pagine.
+- Riquadro Sections con soli titoli selezionabili, senza conteggi, frecce di riordino o drag handle. Aggiunta/modifica/cancellazione sono icone nell’intestazione dello stesso riquadro, con tooltip soltanto in hover e nomi accessibili. Modifica/cancellazione agiscono sulla selezione corrente; il riquadro destro mostra le sue pagine e la creazione pagina. Eliminando la selezione, URL e pagine passano a una sezione rimasta.
+- Superati 233 test frontend su 31 file, typecheck, lint e build. Chromium su frontend compilato e API sintetiche: layout, selezione/URL/pagine, tooltip hover-only, modal multiplo, creazione/cancellazione sezioni, permessi Guest e mobile a 390 px verificati. Evidenze private in `.tools/qa/project-detail-*`; nessun contenuto reale modificato, nessuna operazione Git.
+
+**Scelta da preservare:** la semplificazione della UI Project/Section richiesta durante il collaudo prevale sui vecchi riferimenti a pannelli social e riordino visibile nel Project.
+
+### 2026-11-03 — Sidebar riapribile e Dashboard limitata alle pagine
+
+- Sistemato il pulsante di espansione: nella sidebar da 52 px rimane visibile sotto il logo; anche il menu della Topbar alterna chiusura/apertura su desktop e mantiene il drawer su mobile.
+- Menu profilo della sidebar migrato al dropdown condiviso con portal, z-index 50 e posizionamento laterale quando chiusa: non viene più tagliato dall’overflow né coperto dalla pagina; Escape, focus e navigazione tastiera gestiti dalla primitiva condivisa.
+- Dashboard: visite recenti e più visitate, elenco preferiti, totale e contatore nel saluto mostrano soltanto pagine. Nuovo filtro API `resource=page`, applicato prima di ordinamento/paginazione e conteggio, con cache distinta. I dati esistenti non sono cancellati; il catalogo completo dei preferiti e i controlli dei contenitori restano fuori da questa modifica alla Dashboard.
+- Verifica Chromium su frontend compilato con risposte API sintetiche: chiusura/riapertura, pulsante Topbar, menu fuori dal contenitore e sopra la pagina verificato con hit-test, drawer/menu mobile e query limitate alle pagine superati. Nessun account o contenuto reale utilizzato.
+- Regressione PostgreSQL: sette pagine insieme a Project/Section più recenti e più visitati; entrambe le classifiche e i preferiti conservano pagina, limite, totali e isolamento account corretti. Superati 357 test API, 228 frontend e 31 PostgreSQL, typecheck/lint e build; dettagli nei log locali `gigawiki-v2-navigation-*` in `/tmp`.
+
+**Ambito:** questi interventi riguardano sidebar e Dashboard richiesti durante il collaudo. App locale conservata in esecuzione; nessuna migrazione, scrittura ai dati dell’app o operazione Git.
 
 ### 2026-11-03 — Attivazione locale, collaudi e correzioni
 

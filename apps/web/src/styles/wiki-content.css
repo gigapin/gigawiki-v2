@@ -11,7 +11,8 @@
 }
 .wiki-content .tiptap h1,
 .wiki-content .tiptap h2,
-.wiki-content .tiptap h3 {
+.wiki-content .tiptap h3,
+.wiki-content .tiptap h4 {
   font-family: var(--font-ui);
   font-weight: 600;
   margin: 1.4em 0 0.5em;
@@ -25,6 +26,9 @@
 }
 .wiki-content .tiptap h3 {
   font-size: 1.2em;
+}
+.wiki-content .tiptap h4 {
+  font-size: 1.05em;
 }
 .wiki-content .tiptap ul,
 .wiki-content .tiptap ol {

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useMatches } from '@tanstack/react-router'
 
 import { SearchModal } from './SearchModal'
+import { CreateMenu } from './CreateMenu'
 
 import { InviteUsersLink } from '@/components/auth/InviteUsersLink'
 import { ThemeToggle } from '@/components/shared/ThemeToggle'
@@ -95,142 +96,6 @@ function AvatarDropdown({ onClose }: { onClose: () => void }) {
         <Icon name="log-out" size={14} />
         Sign out
       </button>
-    </div>
-  )
-}
-
-function CreateMenu({ onClose }: { onClose: () => void }) {
-  const navigate = useNavigate()
-  const user = useAuthStore((s) => s.user)
-  const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) onClose()
-    }
-    document.addEventListener('mousedown', handler)
-    return () => document.removeEventListener('mousedown', handler)
-  }, [onClose])
-
-  const items = [
-    { icon: 'doc' as IconName, label: 'New page', sub: 'Blank page in current space', tone: 'em' },
-    {
-      icon: 'folder' as IconName,
-      label: 'New project',
-      sub: 'Group pages by initiative',
-      tone: 'amber',
-    },
-    {
-      icon: 'book' as IconName,
-      label: 'New subject',
-      sub: 'Top-level area, e.g. "Security"',
-      tone: 'indigo',
-    },
-    null,
-    {
-      icon: 'lightning' as IconName,
-      label: 'From template',
-      sub: 'Runbook, RFC, retro, glossary…',
-      tone: 'rose',
-    },
-    {
-      icon: 'external' as IconName,
-      label: 'Import',
-      sub: 'Notion, Confluence, Markdown',
-      tone: '',
-    },
-  ]
-
-  const toneStyles: Record<string, { bg: string; color: string }> = {
-    em: { bg: 'var(--db-em-soft)', color: 'var(--db-em-deep)' },
-    amber: {
-      bg: 'color-mix(in oklch, var(--db-amber) 22%, var(--db-surface))',
-      color: 'var(--db-amber-t)',
-    },
-    indigo: {
-      bg: 'color-mix(in oklch, var(--db-indigo) 22%, var(--db-surface))',
-      color: 'var(--db-indigo-t)',
-    },
-    rose: {
-      bg: 'color-mix(in oklch, var(--db-rose) 22%, var(--db-surface))',
-      color: 'var(--db-rose-t)',
-    },
-    '': { bg: 'var(--db-bg-2)', color: 'var(--db-ink-2)' },
-  }
-
-  return (
-    <div
-      ref={ref}
-      style={{
-        position: 'absolute',
-        right: 0,
-        top: 'calc(100% + 8px)',
-        background: 'var(--db-surface)',
-        border: '1px solid var(--db-line)',
-        borderRadius: 10,
-        boxShadow: 'var(--shadow-dialog)',
-        padding: 6,
-        minWidth: 240,
-        zIndex: 30,
-      }}
-    >
-      {items.map((item, i) =>
-        item === null ? (
-          <div key={i} style={{ height: 1, background: 'var(--db-line)', margin: '5px 4px' }} />
-        ) : (
-          <div
-            key={item.label}
-            role={item.label === 'New page' ? 'button' : undefined}
-            tabIndex={item.label === 'New page' ? 0 : undefined}
-            onClick={() => {
-              if (item.label === 'New page' && user?.role !== 'GUEST') {
-                onClose()
-                void navigate({ to: '/new-page' })
-              }
-            }}
-            onKeyDown={(e) => {
-              if (
-                item.label === 'New page' &&
-                (e.key === 'Enter' || e.key === ' ') &&
-                user?.role !== 'GUEST'
-              ) {
-                e.preventDefault()
-                onClose()
-                void navigate({ to: '/new-page' })
-              }
-            }}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 10,
-              padding: '8px 10px',
-              borderRadius: 6,
-              cursor: 'pointer',
-              fontSize: 13.5,
-              color: 'var(--db-ink-2)',
-            }}
-            onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--db-bg-2)')}
-            onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
-          >
-            <span
-              style={{
-                width: 24,
-                height: 24,
-                borderRadius: 6,
-                display: 'grid',
-                placeItems: 'center',
-                background: toneStyles[item.tone].bg,
-                color: toneStyles[item.tone].color,
-              }}
-            >
-              <Icon name={item.icon} size={14} />
-            </span>
-            <span style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.2 }}>
-              <span>{item.label}</span>
-              <span style={{ fontSize: 11.5, color: 'var(--db-muted)' }}>{item.sub}</span>
-            </span>
-          </div>
-        ),
-      )}
     </div>
   )
 }
@@ -455,14 +320,16 @@ export function Topbar({ onMenuToggle }: TopbarProps) {
           </button>
 
           {/* create button */}
-          <div style={{ position: 'relative' }}>
+          <CreateMenu
+            open={createOpen}
+            onOpenChange={(open) => {
+              setCreateOpen(open)
+              if (open) setAvatarOpen(false)
+            }}
+          >
             <button
               type="button"
               aria-label="Create menu"
-              onClick={() => {
-                setCreateOpen((o) => !o)
-                setAvatarOpen(false)
-              }}
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -495,8 +362,7 @@ export function Topbar({ onMenuToggle }: TopbarProps) {
                 <Icon name="chev-down" size={12} stroke={2} />
               </span>
             </button>
-            {createOpen && <CreateMenu onClose={() => setCreateOpen(false)} />}
-          </div>
+          </CreateMenu>
 
           {/* avatar */}
           <div style={{ position: 'relative' }}>

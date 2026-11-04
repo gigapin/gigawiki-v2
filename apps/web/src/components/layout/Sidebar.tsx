@@ -1,13 +1,19 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
 import type { Subject } from '@shared/types/subject'
 import { BookOpen, ChevronRight, Folder } from 'lucide-react'
 
 import { SiteLogo } from '@/components/shared/SiteLogo'
 import { SiteName } from '@/components/shared/SiteName'
-import { InviteUsersLink } from '@/components/auth/InviteUsersLink'
 import { useLogout } from '@/api/auth'
 import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { useSections } from '@/api/sections'
 import { useParityRead, type PageResult, type ResourceLink } from '@/api/parity'
 import { Pagination } from '@/components/shared/Pagination'
@@ -194,83 +200,57 @@ function SubjectItem({ subject }: { subject: SubjectNode }) {
   )
 }
 
-function UserMenu({ onClose }: { onClose: () => void }) {
-  const ref = useRef<HTMLDivElement>(null)
+function UserMenu({ collapsed }: { collapsed: boolean }) {
   const navigate = useNavigate()
   const logout = useLogout()
-
-  useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) onClose()
-    }
-    document.addEventListener('mousedown', handler)
-    return () => document.removeEventListener('mousedown', handler)
-  }, [onClose])
+  const isAdmin = useAuthStore((state) => state.user?.role === 'ADMIN')
 
   async function handleLogout() {
     try {
       await logout.mutateAsync()
     } catch {
-      /* ignore */
+      /* The logout hook clears the local session even if the server is unavailable. */
     }
     if (!useAuthStore.getState().user) navigate({ to: '/login', search: { redirect: '' } })
   }
 
-  const itemStyle = {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 10,
-    padding: '8px 10px',
-    borderRadius: 6,
-    cursor: 'pointer',
-    fontSize: 13.5,
-  }
-
   return (
-    <div
-      ref={ref}
-      style={{
-        position: 'absolute',
-        bottom: '100%',
-        left: 0,
-        right: 0,
-        marginBottom: 4,
-        background: 'var(--db-surface)',
-        border: '1px solid var(--db-line)',
-        borderRadius: 10,
-        boxShadow: 'var(--shadow-dialog)',
-        padding: 6,
-        zIndex: 40,
-      }}
+    <DropdownMenuContent
+      side={collapsed ? 'right' : 'top'}
+      align="end"
+      sideOffset={8}
+      className="w-56"
     >
-      {[
-        { icon: 'user' as IconName, label: 'Profile', color: 'var(--db-ink-2)' },
-        { icon: 'settings' as IconName, label: 'Settings', color: 'var(--db-ink-2)' },
-      ].map(({ icon, label, color }) => (
-        <Link
-          to="/settings/profile"
-          onClick={onClose}
-          key={label}
-          style={{ ...itemStyle, color }}
-          onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--db-bg-2)')}
-          onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
-        >
-          <Icon name={icon} size={14} />
-          {label}
+      <DropdownMenuItem asChild>
+        <Link to="/settings/profile">
+          <Icon name="user" size={14} />
+          Profile
         </Link>
-      ))}
-      <InviteUsersLink onClick={onClose} />
-      <div style={{ height: 1, background: 'var(--db-line)', margin: '5px 4px' }} />
-      <div
-        onClick={handleLogout}
-        style={{ ...itemStyle, color: 'var(--db-rose-t)' }}
-        onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--db-bg-2)')}
-        onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
+      </DropdownMenuItem>
+      <DropdownMenuItem asChild>
+        <Link to="/settings/profile">
+          <Icon name="settings" size={14} />
+          Settings
+        </Link>
+      </DropdownMenuItem>
+      {isAdmin && (
+        <DropdownMenuItem asChild>
+          <Link to="/settings/invites">
+            <Icon name="plus" size={14} />
+            Invite users
+          </Link>
+        </DropdownMenuItem>
+      )}
+      <DropdownMenuSeparator />
+      <DropdownMenuItem
+        disabled={logout.isPending}
+        onSelect={() => void handleLogout()}
+        className="text-destructive"
       >
         <Icon name="log-out" size={14} />
         Sign out
-      </div>
-    </div>
+      </DropdownMenuItem>
+    </DropdownMenuContent>
   )
 }
 
@@ -282,7 +262,6 @@ interface SidebarProps {
 export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
   const navigate = useNavigate()
   const user = useAuthStore((s) => s.user)
-  const [userMenuOpen, setUserMenuOpen] = useState(false)
   const [subjectsOpen, setSubjectsOpen] = useState(true)
   const pathname = useRouterState({ select: (s) => s.location.pathname })
 
@@ -291,11 +270,7 @@ export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
   const avatarInitials = user ? initials(user.name) : '?'
   const w = collapsed ? 52 : 264
 
-  const pinnedItems = [
-    { icon: 'home' as IconName, label: 'Dashboard', path: '/' as const },
-    { icon: 'book' as IconName, label: 'Projects', path: '/projects' as const },
-    { icon: 'book' as IconName, label: 'Tags', path: '/tags' as const },
-  ]
+  const pinnedItems = [{ icon: 'home' as IconName, label: 'Dashboard', path: '/' as const }]
 
   return (
     <aside
@@ -320,8 +295,9 @@ export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
         style={{
           display: 'flex',
           alignItems: 'center',
-          gap: 10,
-          padding: '18px 11px 14px',
+          gap: collapsed ? 8 : 10,
+          flexDirection: collapsed ? 'column' : 'row',
+          padding: collapsed ? '14px 0 10px' : '18px 11px 14px',
           flexShrink: 0,
         }}
       >
@@ -361,9 +337,12 @@ export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
         )}
         <button
           onClick={onToggleCollapse}
+          type="button"
+          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          aria-expanded={!collapsed}
           title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           style={{
-            marginLeft: 'auto',
+            marginLeft: collapsed ? undefined : 'auto',
             width: 24,
             height: 24,
             borderRadius: 6,
@@ -556,94 +535,105 @@ export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
       </div>
 
       {/* user profile */}
-      <div style={{ position: 'relative', flexShrink: 0 }}>
-        {userMenuOpen && <UserMenu onClose={() => setUserMenuOpen(false)} />}
-        <div
-          onClick={() => setUserMenuOpen((v) => !v)}
-          style={{
-            borderTop: '1px solid var(--db-line)',
-            padding: collapsed ? '10px 0' : 10,
-            display: 'flex',
-            alignItems: 'center',
-            gap: collapsed ? 0 : 10,
-            justifyContent: collapsed ? 'center' : undefined,
-            cursor: 'pointer',
-          }}
-          onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--db-bg-2)')}
-          onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
-          title={collapsed ? (user?.name ?? '') : undefined}
-        >
-          <div
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button
+            type="button"
+            aria-label="Open profile menu"
             style={{
-              width: 32,
-              height: 32,
-              borderRadius: '50%',
+              width: '100%',
+              textAlign: 'left',
               flexShrink: 0,
-              background: 'linear-gradient(135deg, oklch(0.7 0.13 30), oklch(0.55 0.15 350))',
-              color: 'white',
-              display: 'grid',
-              placeItems: 'center',
-              fontWeight: 600,
-              fontSize: 12.5,
-              letterSpacing: '0.02em',
+              borderTop: '1px solid var(--db-line)',
+              padding: collapsed ? '10px 0' : 10,
+              display: 'flex',
+              alignItems: 'center',
+              gap: collapsed ? 0 : 10,
+              justifyContent: collapsed ? 'center' : undefined,
+              cursor: 'pointer',
             }}
+            onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--db-bg-2)')}
+            onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
+            title={collapsed ? (user?.name ?? '') : undefined}
           >
-            {user?.avatar?.url ? (
-              <img
-                src={user.avatar.url}
-                alt=""
-                style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }}
-              />
-            ) : (
-              avatarInitials
-            )}
-          </div>
-          {!collapsed && (
-            <>
-              <div
-                style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.25, minWidth: 0 }}
-              >
+            <div
+              style={{
+                width: 32,
+                height: 32,
+                borderRadius: '50%',
+                flexShrink: 0,
+                background: 'linear-gradient(135deg, oklch(0.7 0.13 30), oklch(0.55 0.15 350))',
+                color: 'white',
+                display: 'grid',
+                placeItems: 'center',
+                fontWeight: 600,
+                fontSize: 12.5,
+                letterSpacing: '0.02em',
+              }}
+            >
+              {user?.avatar?.url ? (
+                <img
+                  src={user.avatar.url}
+                  alt=""
+                  style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }}
+                />
+              ) : (
+                avatarInitials
+              )}
+            </div>
+            {!collapsed && (
+              <>
                 <div
                   style={{
-                    fontWeight: 500,
-                    fontSize: 13,
-                    color: 'var(--db-ink)',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  {user?.name}
-                </div>
-                <div
-                  style={{
-                    fontSize: 11.5,
-                    color: 'var(--db-muted)',
                     display: 'flex',
-                    alignItems: 'center',
-                    gap: 5,
+                    flexDirection: 'column',
+                    lineHeight: 1.25,
+                    minWidth: 0,
                   }}
                 >
-                  <span
+                  <div
                     style={{
-                      width: 5,
-                      height: 5,
-                      background: 'var(--db-em)',
-                      borderRadius: '50%',
-                      display: 'inline-block',
+                      fontWeight: 500,
+                      fontSize: 13,
+                      color: 'var(--db-ink)',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap',
                     }}
-                  />
-                  {user?.role ? user.role.charAt(0) + user.role.slice(1).toLowerCase() : ''} ·
-                  <SiteName />
+                  >
+                    {user?.name}
+                  </div>
+                  <div
+                    style={{
+                      fontSize: 11.5,
+                      color: 'var(--db-muted)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 5,
+                    }}
+                  >
+                    <span
+                      style={{
+                        width: 5,
+                        height: 5,
+                        background: 'var(--db-em)',
+                        borderRadius: '50%',
+                        display: 'inline-block',
+                      }}
+                    />
+                    {user?.role ? user.role.charAt(0) + user.role.slice(1).toLowerCase() : ''} ·
+                    <SiteName />
+                  </div>
                 </div>
-              </div>
-              <div style={{ marginLeft: 'auto', color: 'var(--db-muted)' }}>
-                <Icon name="more" size={16} />
-              </div>
-            </>
-          )}
-        </div>
-      </div>
+                <div style={{ marginLeft: 'auto', color: 'var(--db-muted)' }}>
+                  <Icon name="more" size={16} />
+                </div>
+              </>
+            )}
+          </button>
+        </DropdownMenuTrigger>
+        <UserMenu collapsed={collapsed} />
+      </DropdownMenu>
     </aside>
   )
 }

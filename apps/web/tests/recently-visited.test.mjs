@@ -60,23 +60,32 @@ function mount() {
   unbind = bindSessionCache(client)
   render(createElement(QueryClientProvider, { client }, createElement(RecentlyVisited)))
 }
-it('renders the three resource links with section selection and the personal query contract', async () => {
+it('shows only page links and requests page history before pagination', async () => {
   mount()
   expect((await screen.findByRole('link', { name: /Page title/ })).getAttribute('href')).toBe(
     '/pages/page',
   )
-  expect(screen.getByRole('link', { name: /Project title/ }).getAttribute('href')).toBe(
-    '/projects/project',
-  )
-  expect(screen.getByRole('link', { name: /Section title/ }).getAttribute('href')).toBe(
-    '/projects/project?section=intro',
-  )
+  expect(screen.queryByRole('link', { name: /Project title/ })).toBeNull()
+  expect(screen.queryByRole('link', { name: /Section title/ })).toBeNull()
   expect(apiClient.get).toHaveBeenCalledWith('/api/v2/views', {
-    params: { page: 1, limit: 6 },
+    params: { page: 1, limit: 6, resource: 'page' },
     signal: expect.any(AbortSignal),
   })
-  expect(screen.getAllByText('Visited just now')).toHaveLength(3)
-  expect(client.getQueryData(['views', 'guest', 1, 6]).views).toHaveLength(3)
+  expect(screen.getAllByText('Visited just now')).toHaveLength(1)
+  expect(client.getQueryData(['views', 'guest', 1, 6, 'page']).views).toHaveLength(3)
+})
+
+it('keeps popular visits scoped to pages when changing ranking', async () => {
+  mount()
+  await screen.findByRole('link', { name: /Page title/ })
+  await userEvent.selectOptions(screen.getByLabelText('Visit order'), 'popular')
+  await waitFor(() =>
+    expect(apiClient.get).toHaveBeenCalledWith('/api/v2/views', {
+      params: { page: 1, limit: 6, resource: 'page', ranking: 'popular' },
+      signal: expect.any(AbortSignal),
+    }),
+  )
+  expect(screen.queryByText('Project title')).toBeNull()
 })
 it('shows a loading state, then an empty state', async () => {
   let resolve

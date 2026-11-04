@@ -4,8 +4,10 @@ import Placeholder from '@tiptap/extension-placeholder'
 import { BubbleMenu } from '@tiptap/react/menus'
 import { TextSelection, type SelectionBookmark } from '@tiptap/pm/state'
 
+import { EditorToolbar } from './EditorToolbar'
+
 import { Button } from '@/components/ui/button'
-import { prepareWikiContent, wikiExtensions, CODE_LANGUAGES } from '@/lib/wiki-extensions'
+import { prepareWikiContent, wikiExtensions } from '@/lib/wiki-extensions'
 import { normalizeLink } from '@/lib/editor-link'
 import { useUploadImage, IMAGE_TYPES } from '@/api/images'
 import { apiErrorMessage } from '@/lib/api-error'
@@ -89,7 +91,7 @@ export function PageEditor({
         role: 'textbox',
         'aria-label': 'Page content',
         'aria-multiline': 'true',
-        class: 'min-h-[320px] p-5',
+        class: 'min-h-[400px] px-5 py-6 sm:px-8 sm:py-8',
       },
     },
   })
@@ -99,22 +101,8 @@ export function PageEditor({
   const state = useEditorState({
     editor,
     selector: ({ editor }) => ({
-      undo: editor?.can().undo(),
-      redo: editor?.can().redo(),
-      table: editor?.isActive('table'),
-      strike: editor?.isActive('strike'),
-      inlineCode: editor?.isActive('code'),
-      h1: editor?.isActive('heading', { level: 1 }),
-      h4: editor?.isActive('heading', { level: 4 }),
       bold: editor?.isActive('bold'),
       italic: editor?.isActive('italic'),
-      h2: editor?.isActive('heading', { level: 2 }),
-      h3: editor?.isActive('heading', { level: 3 }),
-      bullet: editor?.isActive('bulletList'),
-      ordered: editor?.isActive('orderedList'),
-      quote: editor?.isActive('blockquote'),
-      code: editor?.isActive('codeBlock'),
-      language: editor?.getAttributes('codeBlock').language ?? 'plaintext',
       link: editor?.isActive('link'),
     }),
   })
@@ -124,58 +112,6 @@ export function PageEditor({
       label: 'Italic',
       active: state?.italic,
       run: () => editor?.chain().focus().toggleItalic().run(),
-    },
-    {
-      label: 'Heading 2',
-      active: state?.h2,
-      run: () => editor?.chain().focus().toggleHeading({ level: 2 }).run(),
-    },
-    {
-      label: 'Heading 3',
-      active: state?.h3,
-      run: () => editor?.chain().focus().toggleHeading({ level: 3 }).run(),
-    },
-    { label: 'Paragraph', run: () => editor?.chain().focus().setParagraph().run() },
-    {
-      label: 'Heading 1',
-      active: state?.h1,
-      run: () => editor?.chain().focus().toggleHeading({ level: 1 }).run(),
-    },
-    {
-      label: 'Heading 4',
-      active: state?.h4,
-      run: () => editor?.chain().focus().toggleHeading({ level: 4 }).run(),
-    },
-    {
-      label: 'Strikethrough',
-      active: state?.strike,
-      run: () => editor?.chain().focus().toggleStrike().run(),
-    },
-    {
-      label: 'Inline code',
-      active: state?.inlineCode,
-      run: () => editor?.chain().focus().toggleCode().run(),
-    },
-    { label: 'Horizontal rule', run: () => editor?.chain().focus().setHorizontalRule().run() },
-    {
-      label: 'Bullet list',
-      active: state?.bullet,
-      run: () => editor?.chain().focus().toggleBulletList().run(),
-    },
-    {
-      label: 'Numbered list',
-      active: state?.ordered,
-      run: () => editor?.chain().focus().toggleOrderedList().run(),
-    },
-    {
-      label: 'Quote',
-      active: state?.quote,
-      run: () => editor?.chain().focus().toggleBlockquote().run(),
-    },
-    {
-      label: 'Code block',
-      active: state?.code,
-      run: () => editor?.chain().focus().toggleCodeBlock().run(),
     },
   ]
   async function insertImage(file: File) {
@@ -235,204 +171,28 @@ export function PageEditor({
       disabled={blocked}
       className={`min-w-0 overflow-auto rounded-lg border bg-card ${fullscreen ? 'fixed inset-0 z-50 h-dvh' : ''}`}
     >
-      <div
-        role="toolbar"
-        aria-label="Text formatting"
-        className="flex flex-wrap gap-1 border-b p-2"
-      >
-        <Button
-          type="button"
-          variant="outline"
-          aria-pressed={fullscreen}
-          onClick={() => setFullscreen(!fullscreen)}
-        >
-          {fullscreen ? 'Exit fullscreen' : 'Fullscreen'}
-        </Button>
-        <label>
-          Text color{' '}
-          <input
-            aria-label="Text color"
-            type="color"
-            onChange={(event) => editor?.chain().focus().setColor(event.target.value).run()}
-          />
-        </label>
-        <label>
-          Highlight color{' '}
-          <input
-            aria-label="Highlight color"
-            type="color"
-            onChange={(event) =>
-              editor?.chain().focus().setHighlight({ color: event.target.value }).run()
-            }
-          />
-        </label>
-        {(['left', 'center', 'right', 'justify'] as const).map((align) => (
-          <Button
-            type="button"
-            variant="ghost"
-            key={align}
-            onClick={() => editor?.chain().focus().setTextAlign(align).run()}
-          >
-            Align {align}
-          </Button>
-        ))}
-        <Button
-          type="button"
-          variant="ghost"
-          onClick={() =>
-            editor?.chain().focus().unsetColor().unsetHighlight().unsetTextAlign().run()
-          }
-        >
-          Reset text style
-        </Button>
-        {controls.map((control) => (
-          <Button
-            type="button"
-            key={control.label}
-            size="sm"
-            variant={control.active ? 'secondary' : 'ghost'}
-            aria-pressed={Boolean(control.active)}
-            disabled={!editor || blocked}
-            onClick={control.run}
-          >
-            {control.label}
-          </Button>
-        ))}
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          disabled={!editor || blocked}
-          onClick={() =>
-            editor?.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()
-          }
-        >
-          Table
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant={state?.link ? 'secondary' : 'ghost'}
-          disabled={!editor || blocked}
-          onClick={openLink}
-        >
-          {state?.link ? 'Edit link' : 'Add link'}
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          disabled={!editor || blocked}
-          onClick={() => fileInput.current?.click()}
-        >
-          {uploading ? 'Uploading…' : 'Upload image'}
-        </Button>
-        <input
-          ref={fileInput}
-          type="file"
-          accept={IMAGE_TYPES.join(',')}
-          aria-label="Choose image"
-          className="sr-only"
-          disabled={blocked}
-          onChange={(event) => {
-            const file = event.target.files?.[0]
-            event.target.value = ''
-            if (file) void insertImage(file)
-          }}
-        />
-        {state?.code && (
-          <label className="flex items-center gap-2 px-2 text-sm">
-            Code language
-            <select
-              aria-label="Code language"
-              className="rounded border bg-background p-1 text-foreground"
-              value={state.language}
-              disabled={blocked}
-              onChange={(event) =>
-                editor
-                  ?.chain()
-                  .focus()
-                  .updateAttributes('codeBlock', { language: event.target.value })
-                  .run()
-              }
-            >
-              <option value="plaintext">Plain text</option>
-              {CODE_LANGUAGES.filter((language) => language !== 'plaintext').map((language) => (
-                <option key={language} value={language}>
-                  {language}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        {state?.table && (
-          <>
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              disabled={blocked}
-              onClick={() => editor?.chain().focus().addRowAfter().run()}
-            >
-              Add row
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              disabled={blocked}
-              onClick={() => editor?.chain().focus().addColumnAfter().run()}
-            >
-              Add column
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              disabled={blocked}
-              onClick={() => editor?.chain().focus().deleteRow().run()}
-            >
-              Remove row
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              disabled={blocked}
-              onClick={() => editor?.chain().focus().deleteColumn().run()}
-            >
-              Remove column
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              disabled={blocked}
-              onClick={() => editor?.chain().focus().deleteTable().run()}
-            >
-              Remove table
-            </Button>
-          </>
-        )}
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          disabled={!editor || blocked || !state?.undo}
-          onClick={() => editor?.chain().focus().undo().run()}
-        >
-          Undo
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          disabled={!editor || blocked || !state?.redo}
-          onClick={() => editor?.chain().focus().redo().run()}
-        >
-          Redo
-        </Button>
-      </div>
+      <EditorToolbar
+        editor={editor}
+        disabled={blocked}
+        uploading={uploading}
+        fullscreen={fullscreen}
+        onFullscreen={() => setFullscreen(!fullscreen)}
+        onLink={openLink}
+        onImage={() => fileInput.current?.click()}
+      />
+      <input
+        ref={fileInput}
+        type="file"
+        accept={IMAGE_TYPES.join(',')}
+        aria-label="Choose image"
+        className="sr-only"
+        disabled={blocked}
+        onChange={(event) => {
+          const file = event.target.files?.[0]
+          event.target.value = ''
+          if (file) void insertImage(file)
+        }}
+      />
       {(uploadError || prepared.error) && (
         <p role="alert" className="px-5 py-2 text-sm text-destructive">
           {prepared.error || uploadError}

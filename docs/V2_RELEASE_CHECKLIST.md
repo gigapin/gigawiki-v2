@@ -11,7 +11,7 @@ Aggiornamento: 3 novembre 2026. F01–F14 e incrementi V1 approvati implementati
 - [x] Otto migrazioni già presenti nell’app, checksum e stato Prisma corretti. Client rigenerato; nessuna nuova migrazione applicata.
 - [x] Backup privato in `.tools/backups/20261103-121953/`, ripristinato e confrontato su tutte le 16 tabelle.
 - [x] Segreto PDF locale configurato; renderer isolato e gateway loopback attivi, PDF reale generato dall’API e da Chromium Guest.
-- [x] 354 test API, 226 frontend, 3 renderer e 30 PostgreSQL superati; typecheck/lint/build verificati. Workflow validato con actionlint.
+- [x] 357 test API, 233 frontend, 3 renderer e 31 PostgreSQL superati; typecheck/lint/build verificati. Workflow validato con actionlint.
 - [x] Corretti gateway PDF, riapertura tabelle Tiptap, layout mobile e benvenuto email, con regressioni pertinenti.
 - [x] Collaudi Chromium su quattro ruoli e viewport 1440/390 px, inclusi autosave reale, conflitto, immagini, logo, cestino, account temporanei e gestione utenti. Vedere il rapporto per l’estensione effettiva dei casi B01–B26.
 - [x] E01–E05 provati verso Mailpit locale: SMTP/worker/template/link e flussi browser/API reali, senza destinatari esterni. Token reset/verifica scaduti soltanto in Redis temporaneo.
@@ -93,7 +93,7 @@ passi per riprodurre eventuali difetti. Passi dettagliati e registro esiti in [V
 | Ricerca, sidebar, preferiti, visite, commenti | Stessi limiti delle letture dirette, senza titoli o risultati non accessibili. | API verificata; browser aperto |
 | Antenati eliminati e revisioni | Discendenti nascosti; Guest senza cronologia; revisioni/restore solo Editor/Admin autorizzati. | Da verificare |
 | Sidebar e spostamento Project | Espansione fino a Section e ripristino da URL; spostamento aggiorna entrambi i Subject. | Da verificare |
-| Commenti/tag/preferiti Project e Section | Controlli presenti, preferiti personali, rollback UI in caso di errore. | Da verificare |
+| Tag Project e sezioni | Modal tag multiplo accanto a Edit, sezioni selezionabili e azioni a icone nel riquadro sinistro; pannelli preferiti/commenti dei contenitori rimossi. | Chromium verificato il 3 novembre; conferma utente aperta |
 | Editor | Toolbar completa; Save draft mantiene editor e stessa pagina; Publish apre reader; autosave conserva lo stato. | Da verificare |
 | Due editor | Secondo salvataggio con revisione superata riceve 409 e conserva testo locale. | Da verificare |
 | Logo/avatar/cover/immagini | Upload e lettura corretti, rimozione logo con fallback, asset persistenti dopo riavvio e S3 precedenti leggibili. | Da verificare nella UI |

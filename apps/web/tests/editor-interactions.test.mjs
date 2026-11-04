@@ -315,9 +315,11 @@ it.each([
   async (label, rows, columns) => {
     const { editor, onChange } = await mount('<p></p>')
     const toolbar = within(screen.getByRole('toolbar', { name: 'Text formatting' }))
-    await userEvent.click(toolbar.getByRole('button', { name: 'Table' }))
+    await userEvent.click(toolbar.getByRole('button', { name: 'Insert' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Table' }))
     act(() => editor.view.dispatch(closeHistory(editor.state.tr)))
-    await userEvent.click(toolbar.getByRole('button', { name: label }))
+    await userEvent.click(toolbar.getByRole('button', { name: 'Table options' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: label }))
     const table = document.querySelector('.tiptap table')
     expect(table.rows).toHaveLength(rows)
     for (const row of table.rows) expect(row.cells).toHaveLength(columns)
@@ -347,15 +349,50 @@ it('reopens a saved table without blocking editing or losing cells and column wi
 
 it.each([
   ['Heading 1', 'h1'],
+  ['Heading 2', 'h2'],
+  ['Heading 3', 'h3'],
   ['Heading 4', 'h4'],
 ])('applies %s and returns to a paragraph', async (label, tag) => {
   const { editor } = await mount()
   const toolbar = within(screen.getByRole('toolbar', { name: 'Text formatting' }))
-  await userEvent.click(toolbar.getByRole('button', { name: label }))
+  const select = toolbar.getByRole('combobox', { name: 'Text style' })
+  await userEvent.selectOptions(select, tag)
   expect(editor.getHTML()).toContain(`<${tag}>Welcome</${tag}>`)
-  await userEvent.click(toolbar.getByRole('button', { name: 'Paragraph' }))
+  expect(select.value).toBe(tag)
+  await userEvent.selectOptions(select, 'paragraph')
   expect(editor.getHTML()).toContain('<p>Welcome</p>')
   expect(editor.getHTML()).not.toContain(`<${tag}>`)
+})
+it('reflects the current block in the text style selector without changing content', async () => {
+  const { editor, onChange } = await mount('<h2>Title</h2><p>Body</p>')
+  const select = screen.getByRole('combobox', { name: 'Text style' })
+  act(() => editor.commands.setTextSelection(2))
+  expect(select.value).toBe('h2')
+  await userEvent.selectOptions(select, 'h2')
+  expect(editor.getHTML()).toBe('<h2>Title</h2><p>Body</p>')
+  act(() => editor.commands.setTextSelection(editor.state.doc.content.size - 1))
+  expect(select.value).toBe('paragraph')
+  expect(onChange.mock.calls.every(([content]) => content === '<h2>Title</h2><p>Body</p>')).toBe(
+    true,
+  )
+})
+
+it('exposes block insertion and contextual options without separate heading or table buttons', async () => {
+  const { editor } = await mount()
+  const toolbar = within(screen.getByRole('toolbar', { name: 'Text formatting' }))
+  expect(toolbar.queryByRole('button', { name: 'Heading 2' })).toBeNull()
+  expect(toolbar.queryByRole('button', { name: 'Table options' })).toBeNull()
+  expect(screen.queryByLabelText('Code language')).toBeNull()
+  await userEvent.click(toolbar.getByRole('button', { name: 'Insert' }))
+  await userEvent.click(screen.getByRole('menuitem', { name: 'Code block' }))
+  expect(editor.getHTML()).toContain('<pre>')
+  expect(screen.getByRole('combobox', { name: 'Text style' }).value).toBe('code')
+  expect(screen.getByLabelText('Code language')).toBeTruthy()
+  await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Text style' }), 'paragraph')
+  expect(editor.getHTML()).toContain('<p>Welcome</p>')
+  expect(editor.getHTML()).not.toContain('<pre>')
+  expect(editor.getText().trim()).toBe('Welcome')
+  expect(screen.queryByLabelText('Code language')).toBeNull()
 })
 it.each([
   ['Strikethrough', 's'],
@@ -371,9 +408,10 @@ it('inserts a horizontal rule without losing existing text', async () => {
   const { editor } = await mount()
   await userEvent.click(
     within(screen.getByRole('toolbar', { name: 'Text formatting' })).getByRole('button', {
-      name: 'Horizontal rule',
+      name: 'Insert',
     }),
   )
+  await userEvent.click(screen.getByRole('menuitem', { name: 'Horizontal rule' }))
   expect(editor.getHTML()).toContain('<hr>')
   expect(editor.getText()).toContain('Welcome')
 })
@@ -383,7 +421,8 @@ it('preserves color, highlight and alignment and toggles fullscreen without losi
   act(() => editor.commands.setTextSelection({ from: 1, to: 10 }))
   fireEvent.change(screen.getByLabelText('Text color'), { target: { value: '#ff0000' } })
   fireEvent.change(screen.getByLabelText('Highlight color'), { target: { value: '#ffff00' } })
-  await userEvent.click(screen.getByRole('button', { name: 'Align center' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Text alignment' }))
+  await userEvent.click(screen.getByRole('menuitem', { name: 'Align center' }))
   expect(editor.getHTML()).toContain('color: rgb(255, 0, 0)')
   expect(editor.getHTML()).toContain('text-align: center')
   expect(editor.getHTML()).toContain('data-color="#ffff00"')
@@ -392,4 +431,9 @@ it('preserves color, highlight and alignment and toggles fullscreen without losi
   await userEvent.click(screen.getByRole('button', { name: 'Exit fullscreen' }))
   expect(editor.getText()).toBe('Formatted text')
   expect(onChange).toHaveBeenCalled()
+  await userEvent.click(screen.getByRole('button', { name: 'Reset text style' }))
+  expect(editor.getHTML()).not.toContain('text-align')
+  expect(editor.getHTML()).not.toContain('data-color')
+  expect(editor.getHTML()).not.toContain('style=')
+  expect(editor.getText()).toBe('Formatted text')
 })

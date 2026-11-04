@@ -26,14 +26,19 @@ export function useRecentViews(limit = 6, ranking: 'recent' | 'popular' = 'recen
   return useQuery({
     queryKey:
       ranking === 'popular'
-        ? [...queryKeys.views(userId, limit), ranking]
-        : queryKeys.views(userId, limit),
+        ? [...queryKeys.views(userId, limit, 'page'), ranking]
+        : queryKeys.views(userId, limit, 'page'),
     enabled: Boolean(userId),
     staleTime: 0,
     queryFn: ({ signal }) =>
       apiClient
         .get<ViewsResponse>('/api/v2/views', {
-          params: { page: 1, limit, ...(ranking === 'popular' ? { ranking } : {}) },
+          params: {
+            page: 1,
+            limit,
+            resource: 'page',
+            ...(ranking === 'popular' ? { ranking } : {}),
+          },
           signal,
         })
         .then((r) => r.data),

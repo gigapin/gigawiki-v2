@@ -86,7 +86,7 @@ export function ProjectFormDialog({
           className="space-y-6"
           onSubmit={(event) => {
             event.preventDefault()
-            if (values.name.trim() && !mutation.isPending) mutation.mutate()
+            if (values.name.trim() && selectedSubjectId && !mutation.isPending) mutation.mutate()
           }}
         >
           <label className="block space-y-2">
@@ -94,13 +94,16 @@ export function ProjectFormDialog({
             <select
               aria-label="Subject"
               className="w-full rounded border p-2"
+              required
               value={selectedSubjectId}
               disabled={mutation.isPending}
               onChange={(event) => setSelectedSubjectId(event.target.value)}
             >
-              {!subjects.data?.subjects.some((item) => item.id === selectedSubjectId) && (
-                <option value={selectedSubjectId}>Current subject</option>
-              )}
+              {!selectedSubjectId && <option value="">Select a subject</option>}
+              {selectedSubjectId &&
+                !subjects.data?.subjects.some((item) => item.id === selectedSubjectId) && (
+                  <option value={selectedSubjectId}>Current subject</option>
+                )}
               {subjects.data?.subjects.map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.name}
@@ -108,6 +111,11 @@ export function ProjectFormDialog({
               ))}
             </select>
           </label>
+          {subjects.isSuccess && subjects.data.total === 0 && !selectedSubjectId && (
+            <p className="text-sm text-muted-foreground">
+              No subjects available. Create a subject before adding a project.
+            </p>
+          )}
           <div className="flex gap-2">
             {subjectPage > 1 && (
               <Button
@@ -153,7 +161,10 @@ export function ProjectFormDialog({
             <Button type="button" variant="outline" disabled={mutation.isPending} onClick={onClose}>
               Cancel
             </Button>
-            <Button type="submit" disabled={!values.name.trim() || mutation.isPending}>
+            <Button
+              type="submit"
+              disabled={!values.name.trim() || !selectedSubjectId || mutation.isPending}
+            >
               {mutation.isPending ? 'Saving…' : project ? 'Save changes' : 'Create project'}
             </Button>
           </DialogFooter>

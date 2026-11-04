@@ -42,7 +42,7 @@ function StatCards() {
   const admin = useAuthStore((state) => state.user?.role === 'ADMIN')
   const { data: adminStats } = useDashboardStats(admin)
   const { data: subjectsData } = useSubjects({ limit: 1 })
-  const { data: favsData } = useFavorites({ limit: 1 }, true)
+  const { data: favsData } = useFavorites({ limit: 1, resource: 'page' }, true)
   const { data: activitiesData } = useActivities({ limit: 1 }, true)
 
   const stats = [
@@ -411,7 +411,7 @@ const EMBLEM_TONES: Record<string, { bg: string; color: string }> = {
 }
 
 function FavoritesList() {
-  const { data, isLoading } = useFavorites({ limit: 6 })
+  const { data, isLoading } = useFavorites({ limit: 6, resource: 'page' })
 
   return (
     <div style={{ marginBottom: 36 }}>
@@ -476,30 +476,9 @@ function FavoritesList() {
         )}
         {data?.favorites.map((fav, i) => {
           const tone = EMBLEM_TONES[String(i % 5)]
-          const title =
-            (
-              fav as {
-                page?: { title: string }
-                project?: { name: string }
-                section?: { title: string }
-              }
-            ).page?.title ??
-            (
-              fav as {
-                page?: { title: string }
-                project?: { name: string }
-                section?: { title: string }
-              }
-            ).project?.name ??
-            (
-              fav as {
-                page?: { title: string }
-                project?: { name: string }
-                section?: { title: string }
-              }
-            ).section?.title ??
-            'Untitled'
-          const crumb = fav.pageId ? 'Page' : fav.projectId ? 'Project' : 'Section'
+          if (!fav.page) return null
+          const title = fav.page.title
+          const crumb = 'Page'
           const glyph = title[0]?.toUpperCase() ?? '?'
           return (
             <div
@@ -594,7 +573,7 @@ function FavoritesList() {
 /* ── dashboard root ── */
 export function DashboardPage() {
   const user = useAuthStore((s) => s.user)
-  const { data: favsData } = useFavorites({ limit: 1 }, true)
+  const { data: favsData } = useFavorites({ limit: 1, resource: 'page' }, true)
 
   return (
     <div style={{ padding: '28px 28px 60px', maxWidth: 1320, width: '100%' }}>

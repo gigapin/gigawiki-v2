@@ -33,9 +33,16 @@ export function useResourceMetadata(
     },
     onSuccess: async () => {
       await Promise.all(
-        ['subject', 'project', 'section', 'sections', 'favorites', 'favorites-count', 'tags'].map(
-          (root) => client.invalidateQueries({ queryKey: [root] }),
-        ),
+        [
+          'subject',
+          'project',
+          'section',
+          'sections',
+          'favorites',
+          'favorites-count',
+          'tags',
+          'tags-catalog',
+        ].map((root) => client.invalidateQueries({ queryKey: [root] })),
       )
     },
   })

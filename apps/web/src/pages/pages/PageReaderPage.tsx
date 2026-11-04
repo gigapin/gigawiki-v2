@@ -1,25 +1,23 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from '@tanstack/react-router'
-import { History, Pencil, Trash2 } from 'lucide-react'
+import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { toast } from 'sonner'
 
-import { usePDF, useParityRead, type ResourceLink } from '@/api/parity'
+import { useParityRead, type ResourceLink } from '@/api/parity'
 import { useDeletePage, usePage } from '@/api/pages'
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
 import { ProjectBreadcrumb } from '@/components/shared/ProjectBreadcrumb'
 import { CommentSection } from '@/components/comments/CommentSection'
-import { PageMetadata } from '@/components/pages/PageMetadata'
+import { PageActions } from '@/components/pages/PageActions'
+import { PageTagsDialog } from '@/components/pages/PageTagsDialog'
 import { PageContent } from '@/components/pages/PageContent'
 import { RevisionsDrawer } from '@/components/revisions/RevisionsDrawer'
 import { ErrorState, ListSkeleton } from '@/components/shared/ResourceState'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { apiErrorMessage } from '@/lib/api-error'
 import { useAuthStore } from '@/stores/auth.store'
 
 export function PageReaderPage() {
   const { slug } = useParams({ from: '/_auth/pages/$slug' })
-  const pdf = usePDF(slug)
   const navigation = useParityRead<{ previous: ResourceLink | null; next: ResourceLink | null }>(
     'page-navigation',
     `/pages/${slug}/navigation`,
@@ -29,8 +27,7 @@ export function PageReaderPage() {
   const canViewHistory = user?.role === 'EDITOR' || user?.role === 'ADMIN'
   const page = query.data
   const navigate = useNavigate()
-  const [deleteOpen, setDeleteOpen] = useState(false)
-  const [historyOpen, setHistoryOpen] = useState(false)
+  const [dialog, setDialog] = useState<'history' | 'tags' | 'delete' | null>(null)
   const deletion = useDeletePage(slug, {
     onSuccess: async () => {
       toast.success('Page deleted')
@@ -60,78 +57,75 @@ export function PageReaderPage() {
             section={page.section}
             current={page.title}
           />
-          <header className="space-y-4 border-b pb-6">
-            <div className="flex flex-wrap items-start justify-between gap-4">
+          <header className="space-y-2">
+            <div className="flex items-start justify-between gap-4">
               <h1 className="min-w-0 break-words text-3xl font-semibold">{page.title}</h1>
-              <div className="flex flex-wrap gap-2">
-                <Button variant="outline" disabled={pdf.isPending} onClick={() => pdf.mutate()}>
-                  {pdf.isPending ? 'Exporting…' : 'Export PDF'}
-                </Button>
-                {canViewHistory && (
-                  <Button
-                    variant="outline"
-                    disabled={deletion.isPending}
-                    onClick={() => setHistoryOpen(true)}
-                  >
-                    <History /> View history
-                  </Button>
-                )}
-                {(user?.role === 'EDITOR' || user?.role === 'ADMIN') && (
-                  <Button variant="outline" disabled={deletion.isPending} asChild>
-                    <Link to="/pages/$slug/edit" params={{ slug }}>
-                      <Pencil /> Edit page
-                    </Link>
-                  </Button>
-                )}
-                {user?.role === 'ADMIN' && (
-                  <Button
-                    variant="destructive"
-                    disabled={deletion.isPending}
-                    onClick={() => {
-                      deletion.reset()
-                      setDeleteOpen(true)
-                    }}
-                  >
-                    <Trash2 /> Delete page
-                  </Button>
-                )}
-              </div>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <Badge variant="outline">{page.visibility}</Badge>
-              {page.isDraft && <Badge variant="secondary">Draft</Badge>}
+              <PageActions
+                key={page.id}
+                page={page}
+                busy={deletion.isPending}
+                dialogOpen={dialog !== null}
+                onHistory={() => setDialog('history')}
+                onTags={() => setDialog('tags')}
+                onDelete={() => {
+                  deletion.reset()
+                  setDialog('delete')
+                }}
+              />
             </div>
             <p className="text-sm text-muted-foreground">
               Created by {page.createdBy.name} · Updated{' '}
               {new Date(page.updatedAt).toLocaleDateString('en-GB')}
+              {page.visibility === 'PRIVATE' && ' · Private'}
+              {page.restricted && ' · Restricted'}
+              {page.isDraft && ' · Draft'}
             </p>
           </header>
-          {pdf.isError && <p role="alert">{apiErrorMessage(pdf.error)}</p>}
-          <nav aria-label="Page navigation" className="flex justify-between gap-4">
-            {navigation.data?.previous && (
-              <Link to="/pages/$slug" params={{ slug: navigation.data.previous.slug }}>
-                ← {navigation.data.previous.title}
-              </Link>
-            )}
-            {navigation.data?.next && (
-              <Link to="/pages/$slug" params={{ slug: navigation.data.next.slug }}>
-                {navigation.data.next.title} →
-              </Link>
-            )}
-          </nav>
-          <PageMetadata key={page.id} page={page} />
           <PageContent key={`${page.id}:${page.currentRevision}`} content={page.content} />
+          {(navigation.data?.previous || navigation.data?.next) && (
+            <nav aria-label="Page navigation" className="grid grid-cols-2 gap-4 border-t pt-4">
+              {navigation.data.previous && (
+                <Link
+                  to="/pages/$slug"
+                  params={{ slug: navigation.data.previous.slug }}
+                  rel="prev"
+                  aria-label={`Previous page: ${navigation.data.previous.title}`}
+                  className="col-start-1 flex min-w-0 items-center gap-2 justify-self-start text-sm text-primary hover:underline"
+                >
+                  <ArrowLeft className="size-4 shrink-0" />
+                  <span className="break-words">{navigation.data.previous.title}</span>
+                </Link>
+              )}
+              {navigation.data.next && (
+                <Link
+                  to="/pages/$slug"
+                  params={{ slug: navigation.data.next.slug }}
+                  rel="next"
+                  aria-label={`Next page: ${navigation.data.next.title}`}
+                  className="col-start-2 flex min-w-0 items-center gap-2 justify-self-end text-right text-sm text-primary hover:underline"
+                >
+                  <span className="break-words">{navigation.data.next.title}</span>
+                  <ArrowRight className="size-4 shrink-0" />
+                </Link>
+              )}
+            </nav>
+          )}
           <CommentSection
             key={`comments:${page.id}`}
             resource={{ type: 'pages', id: page.id, slug: page.slug }}
           />
-          {canViewHistory && historyOpen && (
-            <RevisionsDrawer key={page.slug} page={page} onClose={() => setHistoryOpen(false)} />
+          {canViewHistory && dialog === 'history' && (
+            <RevisionsDrawer key={page.slug} page={page} onClose={() => setDialog(null)} />
+          )}
+          {dialog === 'tags' && (
+            <PageTagsDialog key={page.id} page={page} onClose={() => setDialog(null)} />
           )}
           {user?.role === 'ADMIN' && (
             <ConfirmDialog
-              open={deleteOpen}
-              onOpenChange={setDeleteOpen}
+              open={dialog === 'delete'}
+              onOpenChange={(open) => {
+                if (!open) setDialog(null)
+              }}
               title="Delete this page?"
               description={`“${page.title}” will be removed from browsing. You will return to its section.`}
               pending={deletion.isPending}
