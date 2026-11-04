@@ -74,6 +74,35 @@ describe('GET /favorites', () => {
       expect.objectContaining({ skip: 5, take: 5 }),
     )
   })
+
+  it('filters page favorites before applying the same list and count queries', async () => {
+    mockFavorite.findMany.mockResolvedValue([fakeFavorite] as never)
+    mockFavorite.count.mockResolvedValue(7)
+    const app = buildAuthApp('EDITOR', 'user-1')
+    const response = await app.inject({
+      method: 'GET',
+      url: '/favorites?resource=page&page=2&limit=3',
+    })
+    expect(response.json()).toMatchObject({ total: 7, page: 2, limit: 3 })
+    expect(mockFavorite.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { userId: 'user-1', pageId: { not: null } },
+        skip: 3,
+        take: 3,
+      }),
+    )
+    expect(mockFavorite.count).toHaveBeenCalledWith({
+      where: { userId: 'user-1', pageId: { not: null } },
+    })
+    await app.close()
+  })
+
+  it('rejects unsupported resource filters', async () => {
+    const app = buildAuthApp()
+    expect((await app.inject('/favorites?resource=invalid')).statusCode).toBe(400)
+    expect(mockFavorite.findMany).not.toHaveBeenCalled()
+    await app.close()
+  })
 })
 
 describe('POST /favorites', () => {

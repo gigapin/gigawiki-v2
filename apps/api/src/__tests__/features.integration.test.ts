@@ -376,4 +376,55 @@ describe.skipIf(!enabled)('feature parity on disposable PostgreSQL', () => {
       env.NODE_ENV = old
     }
   })
+
+  it('paginates page visits and favorites without container entries consuming the limit', async () => {
+    const pages: string[] = []
+    for (let index = 0; index < 7; index++) {
+      const page = await prisma.page.create({
+        data: {
+          title: prefix + '-dashboard-' + index,
+          slug: prefix + '-dashboard-' + index,
+          content: '<p>Dashboard page</p>',
+          projectId,
+          sectionId,
+          createdById: users.owner.id,
+          updatedById: users.owner.id,
+          ownedById: users.owner.id,
+        },
+      })
+      pages.push(page.id)
+      await prisma.view.create({
+        data: {
+          userId: users.owner.id,
+          pageId: page.id,
+          count: index + 1,
+          lastSeenAt: new Date(Date.now() - (7 - index) * 1000),
+        },
+      })
+      await prisma.favorite.create({ data: { userId: users.owner.id, pageId: page.id } })
+    }
+    await prisma.view.create({ data: { userId: users.owner.id, projectId, count: 1000 } })
+    await prisma.view.create({ data: { userId: users.owner.id, sectionId, count: 1000 } })
+    await prisma.favorite.create({ data: { userId: users.owner.id, projectId } })
+    await prisma.favorite.create({ data: { userId: users.owner.id, sectionId } })
+    for (const ranking of ['recent', 'popular']) {
+      const response = await request(
+        'owner',
+        `/views?resource=page&ranking=${ranking}&page=2&limit=3`,
+      )
+      expect(response.statusCode).toBe(200)
+      expect(response.json().total).toBe(7)
+      expect(response.json().views.map((entry: { page: { id: string } }) => entry.page.id)).toEqual(
+        [pages[3], pages[2], pages[1]],
+      )
+    }
+    const favorites = await request('owner', '/favorites?resource=page&limit=6')
+    expect(favorites.json().total).toBe(7)
+    expect(favorites.json().favorites).toHaveLength(6)
+    expect(
+      favorites.json().favorites.every((entry: { pageId: string }) => pages.includes(entry.pageId)),
+    ).toBe(true)
+    expect((await request('owner', '/favorites')).json().total).toBe(9)
+    expect((await request('guest', '/favorites?resource=page')).json().total).toBe(0)
+  })
 })

@@ -33,21 +33,29 @@ export async function fetchPageViews(fastify: FastifyInstance) {
 
 export async function fetchRecentViews(fastify: FastifyInstance) {
   fastify.get<{
-    Querystring: { page?: string; limit?: string; userId?: string; ranking?: string }
+    Querystring: {
+      page?: string
+      limit?: string
+      userId?: string
+      ranking?: string
+      resource?: string
+    }
   }>('/views', async (req, reply) => {
     if (!req.user?.id) return reply.status(401).send({ error: 'Authentication required' })
     const parsed = z
       .object({
         ranking: z.enum(['recent', 'popular']).default('recent'),
+        resource: z.enum(['all', 'page']).default('all'),
         page: z.coerce.number().int().min(1).max(1000000).default(1),
         limit: z.coerce.number().int().min(1).max(100).default(20),
       })
       .safeParse(req.query)
     if (!parsed.success) return reply.status(400).send({ error: 'Invalid pagination' })
-    const { page, limit, ranking } = parsed.data
+    const { page, limit, ranking, resource } = parsed.data
     // History is personal; userId in the query cannot select another account.
     const where = {
       userId: req.user.id,
+      ...(resource === 'page' ? { pageId: { not: null } } : {}),
       OR: [
         { subject: { is: { deletedAt: null } } },
         {

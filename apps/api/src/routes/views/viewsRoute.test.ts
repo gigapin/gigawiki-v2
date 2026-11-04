@@ -145,7 +145,7 @@ describe('GET /views', () => {
     expect(mockView.findMany).toHaveBeenCalledWith(expect.objectContaining({ skip: 6, take: 6 }))
     await app.close()
   })
-  it.each(['page=0', 'page=1.5', 'limit=101', 'limit=invalid'])(
+  it.each(['page=0', 'page=1.5', 'limit=101', 'limit=invalid', 'resource=invalid'])(
     'rejects invalid pagination %s',
     async (query) => {
       const app = buildHistoryApp('guest')

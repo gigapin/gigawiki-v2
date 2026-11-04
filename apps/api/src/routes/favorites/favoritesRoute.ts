@@ -1,8 +1,9 @@
 import { FastifyInstance } from 'fastify'
+import { z } from 'zod'
 
 import { prisma } from '../../lib/prisma.js'
 
-type PaginationQuery = { page?: string; limit?: string }
+type PaginationQuery = { page?: string; limit?: string; resource?: string }
 type ToggleFavoriteBody = {
   pageId?: string
   projectId?: string
@@ -11,11 +12,17 @@ type ToggleFavoriteBody = {
 
 export async function fetchFavorites(fastify: FastifyInstance) {
   fastify.get<{ Querystring: PaginationQuery }>('/favorites', async (req, reply) => {
-    const { page = '1', limit = '20' } = req.query
-
-    const skip = (parseInt(page) - 1) * parseInt(limit)
-    const take = parseInt(limit)
-    const where = { userId: req.user.id }
+    const parsed = z
+      .object({
+        page: z.coerce.number().int().min(1).max(1000000).default(1),
+        limit: z.coerce.number().int().min(1).max(100).default(20),
+        resource: z.enum(['all', 'page']).default('all'),
+      })
+      .safeParse(req.query)
+    if (!parsed.success) return reply.status(400).send({ error: 'Invalid favorites query' })
+    const { page, limit, resource } = parsed.data
+    const skip = (page - 1) * limit
+    const where = { userId: req.user.id, ...(resource === 'page' ? { pageId: { not: null } } : {}) }
 
     const [favorites, total] = await Promise.all([
       prisma.favorite.findMany({
@@ -29,12 +36,12 @@ export async function fetchFavorites(fastify: FastifyInstance) {
         },
         orderBy: { createdAt: 'desc' },
         skip,
-        take,
+        take: limit,
       }),
       prisma.favorite.count({ where }),
     ])
 
-    return reply.status(200).send({ favorites, total, page: parseInt(page), limit: take })
+    return reply.status(200).send({ favorites, total, page, limit })
   })
 }
 
