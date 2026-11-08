@@ -66,7 +66,15 @@ import { fetchTags, createTag, deleteTag } from './tags/tagsRoute.js'
 import { fetchFavorites, toggleFavorite } from './favorites/favoritesRoute.js'
 import { fetchPageViews, fetchRecentViews } from './views/viewsRoute.js'
 import { fetchActivities, fetchUserActivities } from './activities/activitiesRoute.js'
-import { uploadImage, deleteImage, serveUploadedImage } from './images/imagesRoute.js'
+import {
+  uploadImage,
+  deleteImage,
+  serveUploadedImage,
+  listImages,
+  updateImage,
+  editImage,
+  imageUsage,
+} from './images/imagesRoute.js'
 import { fetchSettings, updateSetting } from './settings/settingsRoute.js'
 import {
   login,
@@ -188,6 +196,10 @@ export function registerRoutes(app: FastifyInstance) {
 
       instance.register(uploadImage)
       instance.register(deleteImage)
+      instance.register(listImages)
+      instance.register(updateImage)
+      instance.register(editImage)
+      instance.register(imageUsage)
 
       instance.register(updateSetting)
 

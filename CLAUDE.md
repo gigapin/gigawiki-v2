@@ -121,7 +121,7 @@ All routes live under `/api/v2`.
 | Favorites | `src/routes/favorites/` | Done |
 | Views | `src/routes/views/` | Done |
 | Activities | `src/routes/activities/` | Done |
-| Images | `src/routes/images/` | Done |
+| Images | `src/routes/images/` (upload, library list/rename/edit/usage/delete) | Done |
 
 ### Shared package (`packages/shared`)
 
@@ -129,7 +129,7 @@ Contains TypeScript types in `src/types/` and Zod schemas in `src/schemas/`. Imp
 
 **Types:** `activity`, `comment`, `favorite`, `image`, `page`, `pagination`, `project`, `revision`, `section`, `subject`, `tag`, `user`.
 
-**Schemas:** `auth.schema`, `comment.schema`, `page.schema`, `pagination.schema`, `project.schema`, `section.schema`, `subject.schema`, `tag.schema`, `user.schema`.
+**Schemas:** `auth.schema`, `comment.schema`, `image.schema`, `page.schema`, `pagination.schema`, `project.schema`, `section.schema`, `subject.schema`, `tag.schema`, `user.schema`.
 
 ### Frontend (`apps/web`)
 

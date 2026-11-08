@@ -9,7 +9,8 @@ import { EditorToolbar } from './EditorToolbar'
 import { Button } from '@/components/ui/button'
 import { prepareWikiContent, wikiExtensions } from '@/lib/wiki-extensions'
 import { normalizeLink } from '@/lib/editor-link'
-import { useUploadImage, IMAGE_TYPES } from '@/api/images'
+import { useUploadImage, type LibraryImage } from '@/api/images'
+import { ImagePickerDialog } from '@/components/images/ImagePickerDialog'
 import { apiErrorMessage } from '@/lib/api-error'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -34,7 +35,8 @@ export function PageEditor({
   onStatusChange: (status: { uploading: boolean; invalid: boolean }) => void
 }) {
   const upload = useUploadImage('INLINE')
-  const fileInput = useRef<HTMLInputElement>(null)
+  const [pickerOpen, setPickerOpen] = useState(false)
+  const imageBookmark = useRef<SelectionBookmark | null>(null)
   const uploadingRef = useRef(false)
   const [uploading, setUploading] = useState(false)
   const [uploadError, setUploadError] = useState('')
@@ -136,6 +138,26 @@ export function PageEditor({
     }
   }
 
+  function openImagePicker() {
+    if (!editor || blocked) return
+    imageBookmark.current = editor.state.selection.getBookmark()
+    setUploadError('')
+    setPickerOpen(true)
+  }
+
+  // The picker steals focus; restore the caret saved when it was opened.
+  function insertLibraryImage(image: LibraryImage) {
+    if (!editor || editor.isDestroyed) return
+    const chain = editor.chain().focus()
+    const bookmark = imageBookmark.current
+    if (bookmark) {
+      const selection = bookmark.resolve(editor.state.doc)
+      chain.setTextSelection({ from: selection.from, to: selection.to })
+    }
+    chain.setImage({ src: image.url, alt: image.name }).run()
+    imageBookmark.current = null
+  }
+
   function openLink() {
     if (!editor) return
     bookmark.current = editor.state.selection.getBookmark()
@@ -178,20 +200,12 @@ export function PageEditor({
         fullscreen={fullscreen}
         onFullscreen={() => setFullscreen(!fullscreen)}
         onLink={openLink}
-        onImage={() => fileInput.current?.click()}
+        onImage={openImagePicker}
       />
-      <input
-        ref={fileInput}
-        type="file"
-        accept={IMAGE_TYPES.join(',')}
-        aria-label="Choose image"
-        className="sr-only"
-        disabled={blocked}
-        onChange={(event) => {
-          const file = event.target.files?.[0]
-          event.target.value = ''
-          if (file) void insertImage(file)
-        }}
+      <ImagePickerDialog
+        open={pickerOpen}
+        onOpenChange={setPickerOpen}
+        onInsert={insertLibraryImage}
       />
       {(uploadError || prepared.error) && (
         <p role="alert" className="px-5 py-2 text-sm text-destructive">

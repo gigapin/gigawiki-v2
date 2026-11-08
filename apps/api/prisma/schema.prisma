@@ -97,6 +97,12 @@ model Image {
   url           String
   path          String
   type          ImageType
+  width         Int?
+  height        Int?
+  size          Int?
+  parentId      String?
+  parent        Image?    @relation("ImageDerived", fields: [parentId], references: [id], onDelete: SetNull)
+  derived       Image[]   @relation("ImageDerived")
   createdById   String
   updatedById   String?
   createdBy     User      @relation("ImageCreatedBy", fields: [createdById], references: [id])
@@ -109,6 +115,8 @@ model Image {
   subjects    Subject[]
   projects    Project[]
 
+  @@index([createdById, type, createdAt])
+  @@index([parentId])
   @@map("images")
 }
 

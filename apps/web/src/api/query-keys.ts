@@ -19,6 +19,8 @@ export const queryKeys = {
   comments: (type: string, slug: string, ...pagination: number[]) =>
     ['comments', type, slug, ...pagination] as const,
   tags: (prefix: string) => ['tags', prefix] as const,
+  images: (params: object) => ['images', params] as const,
+  imageUsage: (id: string | undefined) => ['images', 'usage', id] as const,
   favorites: (
     countOnly: boolean,
     userId: string | undefined,

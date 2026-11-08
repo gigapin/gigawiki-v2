@@ -7,6 +7,10 @@ export interface Image {
   storageDriver?: 's3' | 'local'
   path: string
   type: ImageType
+  width?: number | null
+  height?: number | null
+  size?: number | null
+  parentId?: string | null
   createdById: string
   updatedById: string | null
   createdAt: Date
@@ -18,4 +22,20 @@ export interface CreateImageDto {
   url: string
   path: string
   type: ImageType
+}
+
+export interface LibraryImage {
+  id: string
+  name: string
+  url: string
+  width: number | null
+  height: number | null
+  size: number | null
+  parentId: string | null
+  createdAt: string
+  createdBy: { id: string; name: string }
+}
+
+export interface ImageUsage {
+  pages: { id: string; title: string; slug: string; deleted: boolean }[]
 }

@@ -466,7 +466,7 @@ export function EditorToolbar({
               onClick={onLink}
             />
             <ToolButton
-              label={uploading ? 'Uploading…' : 'Upload image'}
+              label={uploading ? 'Uploading…' : 'Insert image'}
               icon={ImagePlus}
               disabled={blocked}
               onClick={onImage}

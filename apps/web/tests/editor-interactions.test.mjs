@@ -88,9 +88,12 @@ it('waits for image upload and inserts the returned URL, not base64', async () =
       complete = resolve
     }),
   )
-  const { editor, onStatusChange } = await mount()
-  fireEvent.change(screen.getByLabelText('Choose image'), {
-    target: { files: [new File(['image'], 'photo.png', { type: 'image/png' })] },
+  const { editor, textbox, onStatusChange } = await mount()
+  fireEvent.paste(textbox, {
+    clipboardData: {
+      files: [new File(['image'], 'photo.png', { type: 'image/png' })],
+      getData: () => '',
+    },
   })
   await waitFor(() =>
     expect(onStatusChange).toHaveBeenLastCalledWith({ uploading: true, invalid: false }),
@@ -104,13 +107,52 @@ it('waits for image upload and inserts the returned URL, not base64', async () =
 
 it('keeps content unchanged on upload failure and makes retry possible', async () => {
   uploadInlineImage.mockRejectedValue(new Error('Upload failed'))
-  const { editor } = await mount()
-  fireEvent.change(screen.getByLabelText('Choose image'), {
-    target: { files: [new File(['image'], 'photo.png', { type: 'image/png' })] },
+  const { editor, textbox } = await mount()
+  fireEvent.paste(textbox, {
+    clipboardData: {
+      files: [new File(['image'], 'photo.png', { type: 'image/png' })],
+      getData: () => '',
+    },
   })
   await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('Upload failed'))
   expect(editor.getHTML()).toBe('<p>Welcome</p>')
-  expect(screen.getByRole('button', { name: 'Upload image' }).disabled).toBe(false)
+  expect(screen.getByRole('button', { name: 'Insert image' }).disabled).toBe(false)
+})
+
+it('inserts an image chosen from the library at the saved caret', async () => {
+  apiClient.get.mockResolvedValue({
+    data: {
+      data: [
+        {
+          id: 'lib-1',
+          name: 'Diagram',
+          url: '/uploads/diagram.webp',
+          width: 800,
+          height: 600,
+          size: 1000,
+          parentId: null,
+          createdAt: '2026-11-08T00:00:00.000Z',
+          createdBy: { id: 'u1', name: 'Ann' },
+        },
+      ],
+      total: 1,
+      page: 1,
+      limit: 24,
+    },
+  })
+  const { editor } = await mount()
+  act(() => editor.commands.setTextSelection(8))
+  await userEvent.click(screen.getByRole('button', { name: 'Insert image' }))
+  expect(apiClient.get).toHaveBeenCalledWith(
+    '/api/v2/images',
+    expect.objectContaining({ params: { scope: 'mine', page: 1, limit: 24, q: undefined } }),
+  )
+  await userEvent.click(await screen.findByRole('button', { name: 'Select Diagram' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Insert' }))
+  expect(editor.getHTML()).toContain('src="/uploads/diagram.webp"')
+  expect(editor.getHTML()).toContain('alt="Diagram"')
+  expect(editor.getText()).toContain('Welcome')
+  expect(screen.queryByRole('dialog')).toBeNull()
 })
 
 it.each(['paste', 'drop'])('uploads an image from %s', async (action) => {
@@ -282,7 +324,7 @@ it('blocks editing while disabled and preserves content when editing resumes', a
   update(true)
   await waitFor(() => expect(textbox.getAttribute('contenteditable')).toBe('false'))
   expect(editor.isEditable).toBe(false)
-  expect(screen.getByRole('button', { name: 'Upload image' }).disabled).toBe(true)
+  expect(screen.getByRole('button', { name: 'Insert image' }).disabled).toBe(true)
   await userEvent.click(textbox)
   await userEvent.keyboard('Blocked')
   expect(editor.getHTML()).toBe('<p>Welcome</p>')

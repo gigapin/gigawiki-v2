@@ -14,7 +14,7 @@
 
 ## Stato attuale
 
-**Aggiornato al:** 2026-11-04
+**Aggiornato al:** 2026-11-08
 
 | | |
 |---|---|
@@ -186,6 +186,17 @@ Chi clona il repo su una macchina nuova deve ricreare `init.sh` (o avere Node su
 ---
 
 ## Log delle sessioni
+
+### 2026-11-08 — Libreria immagini con ritaglio (IMG01–IMG05)
+
+- Nuova [Fase 7](GIGAWIKI_V2_TASKS.md#fase-7--libreria-immagini): sezione **Images** (`/images`) per caricare, rinominare, ritagliare/ruotare/specchiare/ridimensionare ed eliminare immagini; selettore "Insert image" nell'editor di pagina con schede Library/Upload. Libreria scelta: `react-easy-crop` 6.2.4 (MIT) nel web; nessuna nuova dipendenza API (elaborazione con sharp).
+- Le modifiche creano sempre una copia (`parentId`); l'eliminazione di un'immagine usata in pagine risponde 409 con l'elenco e richiede conferma (`force`).
+- Decima migrazione `20261108000000_image_library` creata (SQL scritto a mano, client Prisma rigenerato) ma **non applicata** a nessun database: né all'app né a un PostgreSQL temporaneo.
+- Verifiche: typecheck/lint/build superati; 372 test API (26 nel file immagini, sharp reale) e 266 web superati se eseguiti per package. Con `turbo typecheck lint test build` in parallelo due test link di `editor-interactions.test.mjs` sono andati in timeout a 5 s (1,3 s da soli); non riprodotto fuori dal carico parallelo.
+- Nessuna prova browser reale, nessuna operazione Git.
+- Correzione dopo prova dell'utente (migrazione applicata): l'upload dalla pagina Images non partiva perché `onUploaded?.(await upload.mutateAsync(file))` non valuta l'argomento quando la callback manca; dal selettore dell'editor funzionava perché la callback c'è. Corretto e coperto da test con e senza callback.
+
+**Lasciato aperto:** collaudo manuale (upload multiplo, ritaglio 16:9 + rotazione + specchio, inserimento da libreria e "Edit & insert", eliminazione di immagine usata); valutare il timeout del test link sotto carico.
 
 ### 2026-11-04 — Migrazione locale per risolvere errore creazione API key
 

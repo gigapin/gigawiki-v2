@@ -7,6 +7,7 @@ import {
 } from '@tanstack/react-router'
 
 import { FavoritesPage, ProjectsPage, TagsPage, TagResourcesPage } from '@/pages/LibraryPages'
+import { ImageLibraryPage } from '@/pages/images/ImageLibraryPage'
 import { InitialPasswordPage } from '@/pages/auth/InitialPasswordPage'
 import { RecycleBinPage } from '@/pages/settings/RecycleBinPage'
 import { ImageAuditPage } from '@/pages/settings/ImageAuditPage'
@@ -263,6 +264,14 @@ const tagResourcesRoute = createRoute({
 function adminOnly() {
   if (useAuthStore.getState().user?.role !== 'ADMIN') throw redirect({ to: '/settings/profile' })
 }
+const imagesRoute = createRoute({
+  getParentRoute: () => authLayout,
+  path: '/images',
+  beforeLoad: () => {
+    if (useAuthStore.getState().user?.role === 'GUEST') throw redirect({ to: '/' })
+  },
+  component: ImageLibraryPage,
+})
 const recycleBinRoute = createRoute({
   getParentRoute: () => settingsRoute,
   path: '/recycle-bin',
@@ -289,6 +298,7 @@ const routeTree = rootRoute.addChildren([
     projectsRoute,
     tagsRoute,
     tagResourcesRoute,
+    imagesRoute,
     indexRoute,
     settingsRoute.addChildren([
       settingsIndexRoute,

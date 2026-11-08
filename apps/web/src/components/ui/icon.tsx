@@ -34,6 +34,7 @@ export type IconName =
   | 'clock'
   | 'dots-h'
   | 'pencil'
+  | 'image'
 
 export function Icon({
   name,
@@ -187,6 +188,14 @@ export function Icon({
       return (
         <svg {...p}>
           <path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z" />
+        </svg>
+      )
+    case 'image':
+      return (
+        <svg {...p}>
+          <rect x="3" y="4" width="18" height="16" rx="2" />
+          <circle cx="9" cy="10" r="1.6" />
+          <path d="M21 16l-5-5-9 9" />
         </svg>
       )
     case 'tag':

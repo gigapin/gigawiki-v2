@@ -270,7 +270,11 @@ export function Sidebar({ collapsed, onToggleCollapse }: SidebarProps) {
   const avatarInitials = user ? initials(user.name) : '?'
   const w = collapsed ? 52 : 264
 
-  const pinnedItems = [{ icon: 'home' as IconName, label: 'Dashboard', path: '/' as const }]
+  const isGuest = user?.role === 'GUEST'
+  const pinnedItems = [
+    { icon: 'home' as IconName, label: 'Dashboard', path: '/' as const },
+    ...(isGuest ? [] : [{ icon: 'image' as IconName, label: 'Images', path: '/images' as const }]),
+  ]
 
   return (
     <aside
