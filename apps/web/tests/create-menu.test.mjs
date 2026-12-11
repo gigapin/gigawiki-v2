@@ -163,6 +163,9 @@ it.each([false, true])(
     mount(Sidebar, { collapsed, onToggleCollapse: vi.fn() })
     await screen.findByRole('link', { name: /^Reference/ })
     expect(screen.getByRole('link', { name: 'Dashboard' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Activities' }).getAttribute('href')).toBe(
+      '/activities',
+    )
     expect(screen.queryByRole('link', { name: 'Projects' })).toBeNull()
     expect(screen.queryByRole('link', { name: 'Tags' })).toBeNull()
   },

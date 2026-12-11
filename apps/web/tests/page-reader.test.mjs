@@ -3,16 +3,22 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
 import { PageReaderPage } from '../src/pages/pages/PageReaderPage'
+import { NewPageLocationPage } from '../src/pages/pages/NewPageLocationPage'
 import { deletePage } from '../src/api/pages'
 import apiClient from '../src/api/client'
 
-const state = vi.hoisted(() => ({ user: null, navigate: vi.fn(), mutation: null }))
+const state = vi.hoisted(() => ({ user: null, navigate: vi.fn(), mutation: null, search: {} }))
 vi.mock('../src/stores/auth.store', () => ({ useAuthStore: (selector) => selector(state) }))
 vi.mock('../src/api/client', () => ({ default: { get: vi.fn(), delete: vi.fn() } }))
 vi.mock('@tanstack/react-router', () => ({
   useParams: () => ({ slug: 'welcome' }),
   useNavigate: () => state.navigate,
-  Link: ({ children, to }) => createElement('a', { href: to }, children),
+  useSearch: () => state.search,
+  Link: ({ children, to, params, search, ...props }) => {
+    const path = to.replace(/\$(\w+)/g, (match, key) => params?.[key] ?? match)
+    const href = search ? `${path}?${new URLSearchParams(search)}` : path
+    return createElement('a', { ...props, href }, children)
+  },
 }))
 vi.mock('@tanstack/react-query', async (importOriginal) => ({
   ...(await importOriginal()),
@@ -56,6 +62,7 @@ function render(role) {
 beforeEach(() => {
   vi.clearAllMocks()
   state.mutation = null
+  state.search = {}
 })
 
 it.each(['GUEST', 'EDITOR', 'ADMIN'])(
@@ -64,6 +71,8 @@ it.each(['GUEST', 'EDITOR', 'ADMIN'])(
     const { html, client } = render(role)
     expect(html).toContain('Wiki content')
     expect(html).toContain('aria-label="Page actions"')
+    expect(html.includes('aria-label="create a page"')).toBe(role !== 'GUEST')
+    expect(html.includes('href="/new-page?project=guide"')).toBe(role !== 'GUEST')
     expect(html).not.toContain('Delete page')
     expect(html).not.toContain('Edit page')
     expect(html).not.toContain('View history')
@@ -73,6 +82,23 @@ it.each(['GUEST', 'EDITOR', 'ADMIN'])(
     client.clear()
   },
 )
+
+it('opens section selection with the project and subject from the reader shortcut', () => {
+  const { html, client } = render('EDITOR')
+  const [, href] = html.match(/href="(\/new-page\?[^"]+)"/)
+  state.search = Object.fromEntries(new URL(href, 'http://localhost').searchParams)
+  client.setQueryData(['project', 'guide'], page.project)
+  client.setQueryData(['sections', 'guide'], [page.section])
+
+  const picker = renderToStaticMarkup(
+    createElement(QueryClientProvider, { client }, createElement(NewPageLocationPage)),
+  )
+  expect(picker).toContain('Choose the section')
+  expect(picker).toContain('Engineering')
+  expect(picker).toContain('Guide')
+  expect(picker).toContain('href="/projects/guide/sections/intro/pages/new"')
+  client.clear()
+})
 
 it('uses DELETE and propagates API failures without hiding them', async () => {
   apiClient.delete.mockResolvedValueOnce({ data: { message: 'Page deleted successfully' } })

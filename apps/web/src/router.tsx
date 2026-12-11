@@ -30,6 +30,7 @@ import { RegisterPage } from '@/pages/auth/RegisterPage'
 import { VerifyEmailPage, VerifyEmailPending } from '@/pages/auth/VerifyEmailPage'
 import { LoginPage } from '@/pages/LoginPage'
 import { DashboardPage } from '@/pages/DashboardPage'
+import { ActivitiesPage } from '@/pages/ActivitiesPage'
 import { SubjectsPage } from '@/pages/subjects/SubjectsPage'
 import { ProjectDetailPage } from '@/pages/projects/ProjectDetailPage'
 import { SubjectDetailPage } from '@/pages/subjects/SubjectDetailPage'
@@ -118,6 +119,13 @@ const indexRoute = createRoute({
   component: DashboardPage,
 })
 
+const activitiesRoute = createRoute({
+  getParentRoute: () => authLayout,
+  path: '/activities',
+  staticData: { title: 'Activities' },
+  component: ActivitiesPage,
+})
+
 const subjectsRoute = createRoute({
   getParentRoute: () => authLayout,
   path: '/subjects',
@@ -145,6 +153,9 @@ const projectDetailRoute = createRoute({
 const newPageLocationRoute = createRoute({
   getParentRoute: () => authLayout,
   path: '/new-page',
+  validateSearch: (search: Record<string, unknown>): { project?: string } => ({
+    project: typeof search.project === 'string' ? search.project.trim() || undefined : undefined,
+  }),
   staticData: { title: 'New page' },
   component: NewPageLocationPage,
 })
@@ -300,6 +311,7 @@ const routeTree = rootRoute.addChildren([
     tagResourcesRoute,
     imagesRoute,
     indexRoute,
+    activitiesRoute,
     settingsRoute.addChildren([
       settingsIndexRoute,
       apiKeysRoute,

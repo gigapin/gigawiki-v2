@@ -146,8 +146,11 @@ React 19 + Vite. Stack: TanStack Router, TanStack Query, Tailwind CSS, shadcn/ui
 | PostgreSQL | 5433      | postgres:16-alpine  |
 | Redis      | 6379      | redis:7-alpine      |
 | MinIO      | 9002      | minio/minio         |
+| pgAdmin    | 5050      | dpage/pgadmin4      |
 
 MinIO bucket `gigawiki` is created automatically on first `docker compose up`.
+
+pgAdmin (http://localhost:5050, bound to loopback) runs without login; the server "GiGaWiki (local)" is pre-registered from `docker/pgadmin/servers.json` (DB password `postgres`).
 
 ## Code style
 

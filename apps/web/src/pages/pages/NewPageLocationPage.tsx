@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { Link } from '@tanstack/react-router'
+import { Link, useSearch } from '@tanstack/react-router'
 
 import { useSubjects } from '@/api/subjects'
-import { useProjects } from '@/api/projects'
+import { useProject, useProjects } from '@/api/projects'
 import { useSections } from '@/api/sections'
 import { EmptyState, ErrorState, ListSkeleton } from '@/components/shared/ResourceState'
 import { Pagination } from '@/components/shared/Pagination'
@@ -12,17 +12,11 @@ import { apiErrorMessage } from '@/lib/api-error'
 
 export function NewPageLocationPage() {
   const user = useAuthStore((s) => s.user)
-  const [subject, setSubject] = useState<{ slug: string; name: string }>()
-  const [project, setProject] = useState<{ slug: string; name: string }>()
-  const [page, setPage] = useState(1)
-  const subjects = useSubjects({ page, limit: 20 }, { enabled: !subject })
-  const projects = useProjects(
-    subject?.slug,
-    { page, limit: 20 },
-    { enabled: Boolean(subject && !project) },
-  )
-  const sections = useSections(project?.slug ?? '')
-  if (!user || user.role === 'GUEST')
+  const { project: projectSlug } = useSearch({ from: '/_auth/new-page' })
+  const canCreate = user?.role === 'EDITOR' || user?.role === 'ADMIN'
+  const project = useProject(projectSlug ?? '', { enabled: canCreate })
+
+  if (!canCreate)
     return (
       <div className="p-6">
         <EmptyState
@@ -31,6 +25,49 @@ export function NewPageLocationPage() {
         />
       </div>
     )
+
+  if (projectSlug && !project.data)
+    return (
+      <div className="mx-auto max-w-3xl space-y-6 p-4 sm:p-6 lg:p-9">
+        {project.isPending ? (
+          <ListSkeleton />
+        ) : (
+          <>
+            <ErrorState
+              title="Unable to open this project"
+              description={apiErrorMessage(project.error)}
+              onRetry={() => void project.refetch()}
+            />
+            <Button asChild variant="outline">
+              <Link to="/new-page" search={{}}>
+                All subjects
+              </Link>
+            </Button>
+          </>
+        )}
+      </div>
+    )
+
+  return <PageLocationPicker key={projectSlug} initialProject={project.data} />
+}
+
+type LocationOption = { slug: string; name: string }
+
+function PageLocationPicker({
+  initialProject,
+}: {
+  initialProject?: LocationOption & { subject: LocationOption }
+}) {
+  const [subject, setSubject] = useState<LocationOption | undefined>(initialProject?.subject)
+  const [project, setProject] = useState<LocationOption | undefined>(initialProject)
+  const [page, setPage] = useState(1)
+  const subjects = useSubjects({ page, limit: 20 }, { enabled: !subject })
+  const projects = useProjects(
+    subject?.slug,
+    { page, limit: 20 },
+    { enabled: Boolean(subject && !project) },
+  )
+  const sections = useSections(project?.slug ?? '')
   const query = project ? sections : subject ? projects : subjects
   const items = project
     ? sections.data?.map((item) => ({ slug: item.slug, name: item.title }))

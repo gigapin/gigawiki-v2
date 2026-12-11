@@ -6,7 +6,7 @@ import apiClient from './client'
 
 import { useAuthStore } from '@/stores/auth.store'
 
-type ActivityWithRelations = Omit<Activity, 'user' | 'page' | 'project' | 'section'> & {
+export type ActivityWithRelations = Omit<Activity, 'user' | 'page' | 'project' | 'section'> & {
   user: { id: string; name: string }
   page: { title: string } | null
   project: { name: string } | null
@@ -21,18 +21,19 @@ export interface ActivitiesResponse {
   limit: number
 }
 
-export const fetchActivities = (
-  params?: {
-    page?: number
-    limit?: number
-    userId?: string
-    resourceType?: string
-    type?: string
-    from?: string
-    to?: string
-  },
-  signal?: AbortSignal,
-) =>
+type ActivitiesParams = {
+  page?: number
+  limit?: number
+  userId?: string
+  resourceType?: string
+  type?: string
+  from?: string
+  to?: string
+}
+
+export type MyActivitiesParams = Omit<ActivitiesParams, 'userId'> & { search?: string }
+
+export const fetchActivities = (params?: ActivitiesParams, signal?: AbortSignal) =>
   apiClient
     .get<ActivitiesResponse>('/api/v2/activities', { params, ...(signal ? { signal } : {}) })
     .then((r) => r.data)
@@ -48,7 +49,7 @@ export function useActivities(
   })
 }
 
-export function useMyActivities(params: { page?: number; limit?: number } = {}, countOnly = false) {
+export function useMyActivities(params: MyActivitiesParams = {}, countOnly = false) {
   const userId = useAuthStore((state) => state.user?.id)
   return useQuery({
     enabled: Boolean(userId),

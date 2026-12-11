@@ -1,66 +1,33 @@
 import { FastifyInstance } from 'fastify'
-import { ActivityType, ResourceType } from '@prisma/client'
+import type { ActivityType, Prisma, ResourceType } from '@prisma/client'
 
 import { prisma } from '../../lib/prisma.js'
 
-type PaginationQuery = { page?: string; limit?: string }
-type ActivitiesQuery = PaginationQuery & {
-  userId?: string
-  resourceType?: string
-  type?: string
+type ActivitiesQuery = {
+  page?: string
+  limit?: string
+  resourceType?: ResourceType
+  type?: ActivityType
   from?: string
   to?: string
 }
 type UserIdParams = { id: string }
 
 export async function fetchActivities(fastify: FastifyInstance) {
-  fastify.get<{ Querystring: ActivitiesQuery }>('/activities', async (req, reply) => {
-    if (req.user.role !== 'ADMIN') {
-      return reply.status(403).send({ error: 'Admin role required' })
-    }
+  fastify.get<{ Querystring: ActivitiesQuery & { userId?: string } }>(
+    '/activities',
+    async (req, reply) => {
+      if (req.user.role !== 'ADMIN') {
+        return reply.status(403).send({ error: 'Admin role required' })
+      }
 
-    const { page = '1', limit = '20', userId, resourceType, type, from, to } = req.query
-
-    const skip = (parseInt(page) - 1) * parseInt(limit)
-    const take = parseInt(limit)
-
-    const where: Record<string, unknown> = {}
-    if (userId) where.userId = userId
-    if (resourceType) where.resourceType = resourceType
-    if (type) where.type = type
-
-    const fromDate = from ? new Date(from) : null
-    const toDate = to ? new Date(to) : null
-    if (fromDate && !isNaN(fromDate.getTime())) {
-      where.createdAt = { ...(where.createdAt as object), gte: fromDate }
-    }
-    if (toDate && !isNaN(toDate.getTime())) {
-      where.createdAt = { ...(where.createdAt as object), lte: toDate }
-    }
-
-    const [activities, total] = await Promise.all([
-      prisma.activity.findMany({
-        where,
-        include: {
-          subject: { select: { name: true } },
-          user: { select: { id: true, name: true } },
-          page: { select: { title: true } },
-          project: { select: { name: true } },
-          section: { select: { title: true } },
-        },
-        orderBy: { createdAt: 'desc' },
-        skip,
-        take,
-      }),
-      prisma.activity.count({ where }),
-    ])
-
-    return reply.status(200).send({ activities, total, page: parseInt(page), limit: take })
-  })
+      return readActivities(req.query, req.query.userId ? { userId: req.query.userId } : {})
+    },
+  )
 }
 
 export async function fetchUserActivities(fastify: FastifyInstance) {
-  fastify.get<{ Params: UserIdParams; Querystring: PaginationQuery }>(
+  fastify.get<{ Params: UserIdParams; Querystring: ActivitiesQuery & { search?: string } }>(
     '/users/:id/activities',
     async (req, reply) => {
       const { id } = req.params
@@ -73,31 +40,57 @@ export async function fetchUserActivities(fastify: FastifyInstance) {
         return reply.status(403).send({ error: 'Forbidden' })
       }
 
-      const { page = '1', limit = '20' } = req.query
-      const skip = (parseInt(page) - 1) * parseInt(limit)
-      const take = parseInt(limit)
-      const where = { userId: targetId }
+      const where: Prisma.ActivityWhereInput = { userId: targetId }
+      const search = req.query.search?.trim()
+      if (search) {
+        const match = { contains: search.replace(/[\\%_]/g, '\\$&'), mode: 'insensitive' as const }
+        where.OR = [
+          { details: match },
+          { page: { title: match } },
+          { project: { name: match } },
+          { section: { title: match } },
+          { subject: { name: match } },
+        ]
+      }
 
-      const [activities, total] = await Promise.all([
-        prisma.activity.findMany({
-          where,
-          include: {
-            user: { select: { id: true, name: true } },
-            subject: { select: { name: true } },
-            page: { select: { title: true } },
-            project: { select: { name: true } },
-            section: { select: { title: true } },
-          },
-          orderBy: { createdAt: 'desc' },
-          skip,
-          take,
-        }),
-        prisma.activity.count({ where }),
-      ])
-
-      return reply.status(200).send({ activities, total, page: parseInt(page), limit: take })
+      return readActivities(req.query, where)
     },
   )
+}
+
+async function readActivities(
+  { page = '1', limit = '20', resourceType, type, from, to }: ActivitiesQuery,
+  where: Prisma.ActivityWhereInput,
+) {
+  const pageNumber = parseInt(page)
+  const take = parseInt(limit)
+  if (resourceType) where.resourceType = resourceType
+  if (type) where.type = type
+
+  const fromDate = from ? new Date(from) : null
+  const toDate = to ? new Date(to) : null
+  const gte = fromDate && !isNaN(fromDate.getTime()) ? fromDate : undefined
+  const lte = toDate && !isNaN(toDate.getTime()) ? toDate : undefined
+  if (gte || lte) where.createdAt = { gte, lte }
+
+  const [activities, total] = await Promise.all([
+    prisma.activity.findMany({
+      where,
+      include: {
+        user: { select: { id: true, name: true } },
+        subject: { select: { name: true } },
+        page: { select: { title: true } },
+        project: { select: { name: true } },
+        section: { select: { title: true } },
+      },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      skip: (pageNumber - 1) * take,
+      take,
+    }),
+    prisma.activity.count({ where }),
+  ])
+
+  return { activities, total, page: pageNumber, limit: take }
 }
 
 export async function logActivity(

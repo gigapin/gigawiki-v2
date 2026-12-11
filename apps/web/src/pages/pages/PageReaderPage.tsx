@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from '@tanstack/react-router'
-import { ArrowLeft, ArrowRight } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Plus } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { useParityRead, type ResourceLink } from '@/api/parity'
@@ -13,6 +13,8 @@ import { PageTagsDialog } from '@/components/pages/PageTagsDialog'
 import { PageContent } from '@/components/pages/PageContent'
 import { RevisionsDrawer } from '@/components/revisions/RevisionsDrawer'
 import { ErrorState, ListSkeleton } from '@/components/shared/ResourceState'
+import { Button } from '@/components/ui/button'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { apiErrorMessage } from '@/lib/api-error'
 import { useAuthStore } from '@/stores/auth.store'
 
@@ -24,7 +26,7 @@ export function PageReaderPage() {
   )
   const query = usePage(slug, { refetchOnMount: 'always' })
   const user = useAuthStore((s) => s.user)
-  const canViewHistory = user?.role === 'EDITOR' || user?.role === 'ADMIN'
+  const canEdit = user?.role === 'EDITOR' || user?.role === 'ADMIN'
   const page = query.data
   const navigate = useNavigate()
   const [dialog, setDialog] = useState<'history' | 'tags' | 'delete' | null>(null)
@@ -60,18 +62,43 @@ export function PageReaderPage() {
           <header className="space-y-2">
             <div className="flex items-start justify-between gap-4">
               <h1 className="min-w-0 break-words text-3xl font-semibold">{page.title}</h1>
-              <PageActions
-                key={page.id}
-                page={page}
-                busy={deletion.isPending}
-                dialogOpen={dialog !== null}
-                onHistory={() => setDialog('history')}
-                onTags={() => setDialog('tags')}
-                onDelete={() => {
-                  deletion.reset()
-                  setDialog('delete')
-                }}
-              />
+              <div className="flex shrink-0 items-center gap-1">
+                {canEdit && (
+                  <TooltipProvider delayDuration={300}>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="size-11 [&_svg]:size-5"
+                          asChild
+                        >
+                          <Link
+                            to="/new-page"
+                            search={{ project: page.project.slug }}
+                            aria-label="create a page"
+                          >
+                            <Plus aria-hidden="true" />
+                          </Link>
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>create a page</TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                )}
+                <PageActions
+                  key={page.id}
+                  page={page}
+                  busy={deletion.isPending}
+                  dialogOpen={dialog !== null}
+                  onHistory={() => setDialog('history')}
+                  onTags={() => setDialog('tags')}
+                  onDelete={() => {
+                    deletion.reset()
+                    setDialog('delete')
+                  }}
+                />
+              </div>
             </div>
             <p className="text-sm text-muted-foreground">
               Created by {page.createdBy.name} · Updated{' '}
@@ -114,7 +141,7 @@ export function PageReaderPage() {
             key={`comments:${page.id}`}
             resource={{ type: 'pages', id: page.id, slug: page.slug }}
           />
-          {canViewHistory && dialog === 'history' && (
+          {canEdit && dialog === 'history' && (
             <RevisionsDrawer key={page.slug} page={page} onClose={() => setDialog(null)} />
           )}
           {dialog === 'tags' && (

@@ -20,11 +20,13 @@
 |---|---|
 | Branch di lavoro | `dev` come riferimento storico; nessuna verifica Git in questa sessione |
 | Remote | `git@github.com:gigapin/gigawiki-v2.git` |
-| Task completati | EXT01–EXT07 implementati e verificati localmente il 4 novembre; 40 / 40 obiettivi principali implementati con scostamenti concordati; F01–F14 chiusi nel codice. Confronto statico V1 completato e incrementi R01–R15 implementati secondo le scelte approvate; import M01–M03 escluso; parità totale non certificata |
-| Fase corrente | **API esterne completate e attivate sul database locale**, con nona migrazione applicata dopo backup e ripristino verificato; rilascio remoto da eseguire. Resta il **collaudo operativo** precedente — nove migrazioni ora applicate nell’app, Prisma rigenerato, renderer PDF configurato e app locale avviata. Corretti gateway PDF, riapertura tabelle, layout mobile e benvenuto email. Modifiche lasciate nel workspace; conferme manuali residue e CI del candidato finale aperte |
+| Task completati | IMG01–IMG05 (libreria immagini) implementati l'8 novembre, decima migrazione applicata dall'utente e caricamento dalla libreria confermato nel browser; EXT01–EXT07 implementati e verificati localmente il 4 novembre; 40 / 40 obiettivi principali implementati con scostamenti concordati; F01–F14 chiusi nel codice. Confronto statico V1 completato e incrementi R01–R15 implementati secondo le scelte approvate; import M01–M03 escluso; parità totale non certificata |
+| Fase corrente | **Libreria immagini attiva in locale** (dieci migrazioni applicate; collaudo manuale di modifica/inserimento/eliminazione da completare). **API esterne completate e attivate sul database locale**, con nona migrazione applicata dopo backup e ripristino verificato; rilascio remoto da eseguire. Resta il **collaudo operativo** precedente — nove migrazioni ora applicate nell’app, Prisma rigenerato, renderer PDF configurato e app locale avviata. Corretti gateway PDF, riapertura tabelle, layout mobile e benvenuto email. Modifiche lasciate nel workspace; conferme manuali residue e CI del candidato finale aperte |
 | Backend | Audit F01–F14 e incrementi R01–R15 implementati. 357 test ordinari, 3 renderer e 31 PostgreSQL temporaneo superati; benvenuto accodato dopo verifica email con protezione dai duplicati. Vedere il rapporto del 3 novembre |
-| Frontend | Login, Register, Verify email, ForgotPassword, ResetPassword, AcceptInvite, Dashboard, Subjects, Project detail, scelta destinazione nuova pagina, reader ed editor Tiptap. Bozza/pubblicazione, breadcrumb, tema light/dark, upload e resize immagini, link, syntax highlighting, autosave, drawer revisioni, menzioni e menu contestuale implementati. Tag Project via modal, preferiti/commenti nel reader Page, sidebar con Section, ricerca per Project, spostamento Project, toolbar completa e logo implementati; Settings complete (Profile, Password, Appearance, Users, Invites, App Settings) |
+| Frontend | Login, Register, Verify email, ForgotPassword, ResetPassword, AcceptInvite, Dashboard, Subjects, Project detail, scelta destinazione nuova pagina, reader ed editor Tiptap. Bozza/pubblicazione, breadcrumb, tema light/dark, upload e resize immagini, link, syntax highlighting, autosave, drawer revisioni, menzioni e menu contestuale implementati. Tag Project via modal, preferiti/commenti nel reader Page, sidebar con Section, ricerca per Project, spostamento Project, toolbar completa e logo implementati; Settings complete (Profile, Password, Appearance, Users, Invites, App Settings). Libreria Images con ritaglio/rotazione/specchio (copie) e selettore "Insert image" nell'editor |
 | CI/CD | Ultimo esito storico registrato: cinque job verdi su `30c09c5`, run 38882985629. Smoke PDF esteso al gateway host; workflow validato localmente. Nessuna CI remota verificata in questa sessione; operazioni Git esclusivamente dell’utente |
+
+**Libreria immagini — 8 novembre:** [IMG01–IMG05](GIGAWIKI_V2_TASKS.md#fase-7--libreria-immagini) implementati: pagina `/images`, editor con `react-easy-crop` (MIT) ed elaborazione sharp lato server, selettore nell'editor di pagina. Migrazione `20261108000000_image_library` applicata dall'utente al database locale; caricamento dalla libreria confermato funzionante dall'utente dopo la correzione dell'uploader. 372 test API e 268 web superati.
 
 **API esterne — 4 novembre:** [EXT01–EXT07](GIGAWIKI_V2_TASKS.md#fase-6--api-esterne-di-sola-lettura) implementati e verificati nel workspace: API key revocabili, letture pubbliche/pubblicate per Project e Settings → API and integrations. Nona migrazione verificata su PostgreSQL 16 temporaneo e poi applicata al database locale dopo backup; 18 nuove integrazioni esterne e 31 preesistenti superate, insieme a 357 test API ordinari, 260 frontend e typecheck/lint/build. [Contratto, risultati e attivazione](EXTERNAL_READ_API.md). Attivazione locale verificata con inserimento chiave/concessione in transazione annullata; nessuna pubblicazione o operazione Git. Le verifiche browser/SMTP del 3 novembre restano storiche e non sono state ripetute.
 
@@ -123,6 +125,18 @@ Stati riferiti al codice e alle verifiche locali; attivazione sul database local
 | EXT06 — Impostazioni | ✅ | Gestione autonoma delle chiavi e copia iniziale |
 | EXT07 — Collaudo e guida | ✅ | Integrazioni, regressioni e guida verificata |
 
+### Fase 7 — Libreria immagini
+
+Migrazione applicata al database locale dall'utente; caricamento dalla pagina Images e dall'editor confermati nel browser. Le altre voci sono verificate con test automatici, non ancora con collaudo manuale.
+
+| Task | Stato | Risultato atteso |
+|---|---|---|
+| IMG01 — Schema e migrazione | ✅ | Dimensioni, peso e `parentId`; migrazione applicata in locale |
+| IMG02 — API libreria | ✅ | Elenco, rinomina, modifica come copia, utilizzo, eliminazione con 409 |
+| IMG03 — Pagina Images | ✅ | Upload multiplo confermato nel browser; griglia, ricerca, filtri, azioni |
+| IMG04 — Editor di ritaglio | 🟡 | Test automatici superati; collaudo manuale da fare |
+| IMG05 — Selettore nell'editor | 🟡 | Upload dal selettore confermato; "Insert" ed "Edit & insert" da collaudare |
+
 ## Scostamenti dalla specifica
 
 Punti in cui il codice si discosta da `GIGAWIKI_V2_TASKS.md`. Vanno **letti prima** di «completare» il task corrispondente, altrimenti si rischia di riscrivere scelte già prese di proposito.
@@ -187,16 +201,22 @@ Chi clona il repo su una macchina nuova deve ricreare `init.sh` (o avere Node su
 
 ## Log delle sessioni
 
+### 2026-12-11 — pgAdmin nel docker compose
+
+- Aggiunto il servizio `pgadmin` (`dpage/pgadmin4`) a `docker-compose.yml`: http://localhost:5050 (solo loopback, porta configurabile con `PGADMIN_PORT`), modalità desktop senza login, volume `pgadmin_data`. Server "GiGaWiki (local)" preregistrato da `docker/pgadmin/servers.json` (host `postgres`, password DB `postgres` da inserire al primo accesso). Container avviato e server importato correttamente.
+
+**Lasciato aperto:** nulla.
+
 ### 2026-11-08 — Libreria immagini con ritaglio (IMG01–IMG05)
 
 - Nuova [Fase 7](GIGAWIKI_V2_TASKS.md#fase-7--libreria-immagini): sezione **Images** (`/images`) per caricare, rinominare, ritagliare/ruotare/specchiare/ridimensionare ed eliminare immagini; selettore "Insert image" nell'editor di pagina con schede Library/Upload. Libreria scelta: `react-easy-crop` 6.2.4 (MIT) nel web; nessuna nuova dipendenza API (elaborazione con sharp).
 - Le modifiche creano sempre una copia (`parentId`); l'eliminazione di un'immagine usata in pagine risponde 409 con l'elenco e richiede conferma (`force`).
-- Decima migrazione `20261108000000_image_library` creata (SQL scritto a mano, client Prisma rigenerato) ma **non applicata** a nessun database: né all'app né a un PostgreSQL temporaneo.
+- Decima migrazione `20261108000000_image_library` creata (SQL scritto a mano, client Prisma rigenerato) e **applicata dall'utente** al database locale; non provata su un PostgreSQL temporaneo.
 - Verifiche: typecheck/lint/build superati; 372 test API (26 nel file immagini, sharp reale) e 266 web superati se eseguiti per package. Con `turbo typecheck lint test build` in parallelo due test link di `editor-interactions.test.mjs` sono andati in timeout a 5 s (1,3 s da soli); non riprodotto fuori dal carico parallelo.
-- Nessuna prova browser reale, nessuna operazione Git.
-- Correzione dopo prova dell'utente (migrazione applicata): l'upload dalla pagina Images non partiva perché `onUploaded?.(await upload.mutateAsync(file))` non valuta l'argomento quando la callback manca; dal selettore dell'editor funzionava perché la callback c'è. Corretto e coperto da test con e senza callback.
+- Nessuna operazione Git da parte di Claude.
+- Correzione dopo prova dell'utente (migrazione applicata): l'upload dalla pagina Images non partiva perché `onUploaded?.(await upload.mutateAsync(file))` non valuta l'argomento quando la callback manca; dal selettore dell'editor funzionava perché la callback c'è. Corretto e coperto da test con e senza callback (web: 268 test). L'utente ha confermato nel browser che il caricamento dalla libreria ora funziona.
 
-**Lasciato aperto:** collaudo manuale (upload multiplo, ritaglio 16:9 + rotazione + specchio, inserimento da libreria e "Edit & insert", eliminazione di immagine usata); valutare il timeout del test link sotto carico.
+**Lasciato aperto:** collaudo manuale (ritaglio 16:9 + rotazione + specchio, inserimento da libreria e "Edit & insert", eliminazione di immagine usata); valutare il timeout del test link sotto carico.
 
 ### 2026-11-04 — Migrazione locale per risolvere errore creazione API key
 

@@ -205,6 +205,42 @@ describe.skipIf(!enabled)('parity on a disposable database', () => {
     expect(await prisma.activity.count({ where: { pageId: ids.page, type: 'UPDATED' } })).toBe(1)
     expect((await request('owner', '/users/me/activities')).json().total).toBe(1)
   })
+  it('searches and filters personal activities before counting and paginating', async () => {
+    const activity = {
+      userId: ids.owner,
+      pageId: ids.page,
+      type: 'UPDATED',
+      resourceType: 'PAGE',
+      createdAt: new Date('2025-03-10T18:00:00.000Z'),
+    } as const
+    await prisma.activity.createMany({
+      data: [
+        { ...activity, id: `${prefix}-a`, details: 'Phase_2' },
+        { ...activity, id: `${prefix}-b`, details: 'PhaseX2' },
+        { ...activity, userId: ids.editor },
+        { ...activity, type: 'CREATED' },
+        { ...activity, createdAt: new Date('2025-03-09T18:00:00.000Z') },
+      ],
+    })
+    const filters = new URLSearchParams({
+      search: 'parityNEEDLE',
+      type: 'UPDATED',
+      resourceType: 'PAGE',
+      from: '2025-03-10T00:00:00.000Z',
+      to: '2025-03-10T23:59:59.999Z',
+      limit: '1',
+    })
+    const first = await request('owner', `/users/me/activities?${filters}`)
+    expect(first.statusCode).toBe(200)
+    expect(first.json()).toMatchObject({ total: 2, page: 1, activities: [{ id: `${prefix}-b` }] })
+
+    const second = await request('owner', `/users/me/activities?${filters}&page=2`)
+    expect(second.json()).toMatchObject({ total: 2, page: 2, activities: [{ id: `${prefix}-a` }] })
+
+    filters.set('search', 'phase_2')
+    const exact = await request('owner', `/users/me/activities?${filters}`)
+    expect(exact.json()).toMatchObject({ total: 1, activities: [{ id: `${prefix}-a` }] })
+  })
   it('rolls back when activity creation fails', async () => {
     await prisma.$executeRawUnsafe(
       `CREATE FUNCTION parity_reject_activity() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'Activity failure'; END $$`,
